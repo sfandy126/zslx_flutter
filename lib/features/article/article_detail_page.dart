@@ -41,8 +41,6 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
 
   Future<MDShareData> _loadShareData() async {
     final url = widget.url.trim();
-    final query =
-        Uri.tryParse(url)?.queryParameters ?? const <String, String>{};
     final String sp = widget.special?.trim() ?? '';
     final String id = widget.id?.trim() ?? '';
 
