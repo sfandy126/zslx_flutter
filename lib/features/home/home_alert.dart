@@ -203,6 +203,16 @@ class HomeAlertManager with WidgetsBindingObserver {
           await AppRouter.pushNamed<void>(context, RouterNames.login);
         }
         return;
+        case '9':
+        AppRouter.pushNamed<void>(
+                context,
+                RouterNames.articleDetail,
+                queryParameters: {
+                  'url': data.url,
+                  'special': data.special,
+                  'id': data.articleId,
+                },
+              );
       default:
         return;
     }
@@ -292,6 +302,8 @@ class _HomeAlertData {
     this.url = '',
     this.courseId = '',
     this.courseType = '',
+    this.special = '',
+    this.articleId = '',
   });
 
   @JsonKey(fromJson: _stringValue)
@@ -317,6 +329,12 @@ class _HomeAlertData {
 
   @JsonKey(name: 'course_type', fromJson: _stringValue)
   final String courseType;
+
+  @JsonKey(fromJson: _stringValue)
+  final String special;
+
+  @JsonKey(name: 'article_id', fromJson: _stringValue)
+  final String articleId;
 
   factory _HomeAlertData.fromJson(Map<String, dynamic> json) =>
       _$HomeAlertDataFromJson(json);
