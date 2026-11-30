@@ -1,70 +1,52 @@
-import 'package:flutter/material.dart';
-
 import '../../utils/utils.dart';
 import '../share/share.dart';
 import '../web/web_page.dart';
 
-class ArticleDetailPage extends StatefulWidget {
-  const ArticleDetailPage({
+class ArticleDetailPage extends WebPage {
+  ArticleDetailPage({
     super.key,
-    required this.url,
+    required super.url,
     this.special,
     this.id,
-  });
+  }) : super(
+         shareType: WebShareType.custom,
+         shareData: _loadShareData(special, id),
+       );
 
-  final String url;
   final String? special;
   final String? id;
 
   @override
-  State<ArticleDetailPage> createState() => _ArticleDetailPageState();
-}
+  bool shouldShowShare({MDShareData? data, bool dataLoaded = false}) =>
+      shareType != null &&
+      type == WebType.url &&
+      url.trim().isNotEmpty &&
+      dataLoaded &&
+      (data?.link?.trim().isNotEmpty ?? false);
 
-class _ArticleDetailPageState extends State<ArticleDetailPage> {
-  late Future<MDShareData> _shareData;
-
-  @override
-  void initState() {
-    super.initState();
-    _shareData = _loadShareData();
-  }
-
-  @override
-  void didUpdateWidget(covariant ArticleDetailPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url ||
-        oldWidget.special != widget.special ||
-        oldWidget.id != widget.id) {
-      _shareData = _loadShareData();
-    }
-  }
-
-  Future<MDShareData> _loadShareData() async {
-    final url = widget.url.trim();
-    final String sp = widget.special?.trim() ?? '';
-    final String id = widget.id?.trim() ?? '';
-
+  static Future<MDShareData> _loadShareData(
+    String? special,
+    String? id,
+  ) async {
     Map<String, dynamic>? details;
     try {
-        final result = await MDPost.sendApiSession(
-          cmd: .articleNewsDetail,
-          params: {'special': sp, 'news_id': id},
-        );
-        if (result.isSuccess) details = result.data;
-      } catch (error) {
-        Utils.log('Article share details load failed: $error');
-      }
+      final result = await MDPost.sendApiSession(
+        cmd: .articleNewsDetail,
+        params: {
+          'special': special?.trim() ?? '',
+          'news_id': id?.trim() ?? '',
+        },
+      );
+      if (result.isSuccess) details = result.data;
+    } catch (error) {
+      Utils.log('Article share details load failed: $error');
+    }
 
     return MDShareData(
       title: details?.mdString('title'),
       text: details?.mdString('share_content'),
-      link: url,
+      link: details?.mdString('article_link'),
       tools: const [.copyLink],
     );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return WebPage(url: widget.url, shareType: .custom, shareData: _shareData);
   }
 }

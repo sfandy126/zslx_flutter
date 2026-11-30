@@ -35,6 +35,13 @@ class WebPage extends StatefulWidget {
   final ValueChanged<Map<String, dynamic>>? onOpenCourseDetail;
   final VoidCallback? onOpenAppLogin;
 
+  /// Whether the share button should be shown. Subclasses may override this.
+  bool shouldShowShare({MDShareData? data, bool dataLoaded = false}) => switch (shareType) {
+    WebShareType.system => url.trim().isNotEmpty,
+    WebShareType.custom => type == WebType.url && url.trim().isNotEmpty,
+    null => false,
+  };
+
   @override
   State<WebPage> createState() => _WebPageState();
 }
@@ -45,10 +52,13 @@ class _WebPageState extends State<WebPage> {
   bool _canGoBack = false;
   bool _isSharing = false;
   bool _isPageReady = false;
+  bool _shareDataLoaded = false;
+  MDShareData? _resolvedShareData;
 
   @override
   void initState() {
     super.initState();
+    _loadShareData();
     _controller = WebViewController()
       ..setBackgroundColor(AppColors.white)
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -100,6 +110,28 @@ class _WebPageState extends State<WebPage> {
       );
     _loadData();
   }
+
+  Future<void> _loadShareData() async {
+    final future = widget.shareData;
+    if (future == null) return;
+    try {
+      final data = await future;
+      if (!mounted) return;
+      setState(() {
+        _resolvedShareData = data;
+        _shareDataLoaded = true;
+      });
+    } catch (error) {
+      Utils.log('WebPage share data load failed: $error');
+      if (mounted) setState(() => _shareDataLoaded = true);
+    }
+  }
+
+  bool get _shouldShowShare => widget.shareType != null &&
+      widget.shouldShowShare(
+        data: _resolvedShareData,
+        dataLoaded: _shareDataLoaded,
+      );
 
   Future<void> _loadData() async {
     final value = widget.url;
@@ -224,15 +256,8 @@ class _WebPageState extends State<WebPage> {
     }
   }
 
-  bool get _canShare => switch (widget.shareType) {
-    WebShareType.system => widget.url.trim().isNotEmpty,
-    WebShareType.custom =>
-      widget.type == WebType.url && widget.url.trim().isNotEmpty,
-    null => false,
-  };
-
   Future<void> _share() async {
-    if (_isSharing || !_canShare) return;
+    if (_isSharing || !_shouldShowShare) return;
     setState(() => _isSharing = true);
     try {
       switch (widget.shareType) {
@@ -240,7 +265,7 @@ class _WebPageState extends State<WebPage> {
           await SystemShare.shareFile(widget.url);
         case WebShareType.custom:
           final data =
-              await widget.shareData ??
+              _resolvedShareData ?? await widget.shareData ??
               MDShareData(
                 title: widget.title,
                 link: widget.url.trim(),
@@ -266,7 +291,7 @@ class _WebPageState extends State<WebPage> {
           title: widget.title ?? '',
           onBackPressed: _goBack,
           actions: [
-            if (_canShare)
+            if (_shouldShowShare)
               IconButton(
                 icon: SvgPicture.asset(
                   'assets/images/public/zs_ui_share.svg',
