@@ -244,7 +244,11 @@ class CourseItem {
       money: json['money'].mdToString(),
       look: json['view'].mdToString(),
       tags: tags is List
-          ? tags.whereType<String>().where((tag) => tag.isNotEmpty).toList()
+          ? tags
+                .whereType<Map>()
+                .map<String>((tag) => tag['name']?.toString() ?? '')
+                .where((tag) => tag.isNotEmpty)
+                .toList()
           : const [],
       hours: json['keshi'].mdToString(),
       teacher: json['teacher_name'].mdToString(),
@@ -371,21 +375,25 @@ class CompactCourseCard extends StatelessWidget {
                             spacing: 4,
                             runSpacing: 4,
                             children: [
-                              for (final tag in tags)
+                              for (final (index, tag) in tags.indexed)
                                 DecoratedBox(
                                   decoration: BoxDecoration(
-                                    color: AppColors.lightTheme,
+                                    color: index.isEven
+                                        ? AppColors.paleOrange
+                                        : AppColors.lightTheme,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 2,
+                                      horizontal: 5,
+                                      vertical: 1,
                                     ),
                                     child: Text(
                                       tag,
                                       style: TextStyle(
-                                        color: AppColors.theme,
+                                        color: index.isEven
+                                            ? AppColors.warningTitle
+                                            : AppColors.theme,
                                         fontSize: 10,
                                       ),
                                     ),
