@@ -678,6 +678,10 @@ class _CourseCard extends StatelessWidget {
       if (course.subtitle.isNotEmpty) course.subtitle,
     ].join(' · ');
     final radius = BorderRadius.circular(14);
+    final category = _categories
+        .where((item) => item.$1 == course.type)
+        .map((item) => item.$2)
+        .firstOrNull;
     final content = Row(
       crossAxisAlignment: live
           ? CrossAxisAlignment.start
@@ -688,15 +692,43 @@ class _CourseCard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 96),
-                  child: AspectRatio(
-                    aspectRatio: 1.6,
-                    child: MDNetImage(imageUrl: course.picture),
+              Stack(
+                alignment: Alignment.bottomLeft,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 96),
+                      child: AspectRatio(
+                        aspectRatio: 1.6,
+                        child: MDNetImage(imageUrl: course.picture),
+                      ),
+                    ),
                   ),
-                ),
+                  if (category != null)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.theme,
+                        borderRadius: const BorderRadius.only(
+                          topRight: Radius.circular(6),
+                          bottomLeft: Radius.circular(8),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          category,
+                          style: TextStyle(
+                            color: AppColors.white,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
               if (live && course.time.isNotEmpty)
                 Text(
