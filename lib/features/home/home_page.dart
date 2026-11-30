@@ -450,7 +450,7 @@ class _HomeBannerCarouselState extends State<_HomeBannerCarousel> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: LayoutBuilder(
         builder: (context, constraints) =>
-            _buildBanner(constraints.maxWidth * 0.43),
+            _buildBanner(constraints.maxWidth * 0.49),
       ),
     );
   }
