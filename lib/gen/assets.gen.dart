@@ -195,10 +195,6 @@ class $AssetsImagesMineGen {
   SvgGenImage get zsFnAppointments =>
       const SvgGenImage('assets/images/mine/zs_fn_appointments.svg');
 
-  /// File path: assets/images/mine/zs_fn_favorites.svg
-  SvgGenImage get zsFnFavorites =>
-      const SvgGenImage('assets/images/mine/zs_fn_favorites.svg');
-
   /// File path: assets/images/mine/zs_fn_feedback.svg
   SvgGenImage get zsFnFeedback =>
       const SvgGenImage('assets/images/mine/zs_fn_feedback.svg');
@@ -240,7 +236,6 @@ class $AssetsImagesMineGen {
     carama,
     defaultProfile,
     zsFnAppointments,
-    zsFnFavorites,
     zsFnFeedback,
     zsFnHistory,
     zsFnMaterials,
@@ -315,6 +310,14 @@ class $AssetsImagesPublicGen {
   SvgGenImage get zsUiZone =>
       const SvgGenImage('assets/images/public/zs_ui_zone.svg');
 
+  /// File path: assets/images/public/zsfavorite.svg
+  SvgGenImage get zsfavorite =>
+      const SvgGenImage('assets/images/public/zsfavorite.svg');
+
+  /// File path: assets/images/public/zsfavorited.svg
+  SvgGenImage get zsfavorited =>
+      const SvgGenImage('assets/images/public/zsfavorited.svg');
+
   /// List of all assets
   List<dynamic> get values => [
     ali,
@@ -333,6 +336,8 @@ class $AssetsImagesPublicGen {
     zsUiShare,
     zsUiWechat,
     zsUiZone,
+    zsfavorite,
+    zsfavorited,
   ];
 }
 

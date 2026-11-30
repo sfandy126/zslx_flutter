@@ -597,14 +597,12 @@ new ResizeObserver(reportHeight).observe(document.documentElement);
                         IconButton(
                           tooltip: _isFavorite ? '取消收藏' : '收藏课程',
                           onPressed: _toggleFavorite,
-                          icon: Icon(
-                            _isFavorite
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            color: _isFavorite
-                                ? AppColors.red
-                                : AppColors.title,
-                            size: 22,
+                          icon: (_isFavorite
+                                  ? Assets.images.public.zsfavorited
+                                  : Assets.images.public.zsfavorite)
+                              .svg(
+                            width: 22,
+                            height: 22,
                           ),
                         ),
                       const SizedBox(width: 4),

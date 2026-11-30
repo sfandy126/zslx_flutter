@@ -160,7 +160,7 @@ class _HomePageState extends State<HomePage> {
                 tooltip: '收藏',
                 onPressed: () =>
                     AppRouter.pushNamed<void>(context, RouterNames.favorites),
-                icon: Assets.images.mine.zsFnFavorites.svg(
+                icon: Assets.images.public.zsfavorited.svg(
                   width: 24,
                   height: 24,
                 ),

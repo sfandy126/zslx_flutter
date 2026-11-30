@@ -156,7 +156,7 @@ class _ArticlePageState extends State<ArticlePage> {
                     IconButton(
                       tooltip: '资讯收藏',
                       onPressed: _openFavorites,
-                      icon: Assets.images.mine.zsFnFavorites.svg(
+                      icon: Assets.images.public.zsfavorited.svg(
                         width: 24,
                         height: 24,
                       ),

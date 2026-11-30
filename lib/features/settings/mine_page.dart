@@ -256,7 +256,7 @@ class _MinePageState extends State<MinePage> {
                           Expanded(
                             child: _entry(
                               '我的收藏',
-                              'favorites',
+                              'public/zsfavorited',
                               _openFavorites,
                               subtitle: '收藏的课程',
                             ),
@@ -465,7 +465,9 @@ class _MinePageState extends State<MinePage> {
             borderRadius: BorderRadius.circular(12),
           ),
           child: SvgPicture.asset(
-            'assets/images/mine/zs_fn_$icon.svg',
+            icon.contains('/')
+                ? 'assets/images/$icon.svg'
+                : 'assets/images/mine/zs_fn_$icon.svg',
             width: 24,
             height: 24,
           ),
