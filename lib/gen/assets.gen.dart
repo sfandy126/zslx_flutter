@@ -143,6 +143,13 @@ class $AssetsImagesHomeGen {
   SvgGenImage get courseZx =>
       const SvgGenImage('assets/images/home/courseZx.svg');
 
+  /// File path: assets/images/home/homeLogo.svg
+  SvgGenImage get homeLogo =>
+      const SvgGenImage('assets/images/home/homeLogo.svg');
+
+  /// File path: assets/images/home/zs_hot.svg
+  SvgGenImage get zsHot => const SvgGenImage('assets/images/home/zs_hot.svg');
+
   /// List of all assets
   List<SvgGenImage> get values => [
     courseBs,
@@ -150,6 +157,8 @@ class $AssetsImagesHomeGen {
     courseMs,
     courseYdy,
     courseZx,
+    homeLogo,
+    zsHot,
   ];
 }
 
@@ -290,6 +299,22 @@ class $AssetsImagesPublicGen {
   SvgGenImage get wxzone =>
       const SvgGenImage('assets/images/public/wxzone.svg');
 
+  /// File path: assets/images/public/zs_ui_link.svg
+  SvgGenImage get zsUiLink =>
+      const SvgGenImage('assets/images/public/zs_ui_link.svg');
+
+  /// File path: assets/images/public/zs_ui_share.svg
+  SvgGenImage get zsUiShare =>
+      const SvgGenImage('assets/images/public/zs_ui_share.svg');
+
+  /// File path: assets/images/public/zs_ui_wechat.svg
+  SvgGenImage get zsUiWechat =>
+      const SvgGenImage('assets/images/public/zs_ui_wechat.svg');
+
+  /// File path: assets/images/public/zs_ui_zone.svg
+  SvgGenImage get zsUiZone =>
+      const SvgGenImage('assets/images/public/zs_ui_zone.svg');
+
   /// List of all assets
   List<dynamic> get values => [
     ali,
@@ -304,6 +329,10 @@ class $AssetsImagesPublicGen {
     unselect,
     wx,
     wxzone,
+    zsUiLink,
+    zsUiShare,
+    zsUiWechat,
+    zsUiZone,
   ];
 }
 
