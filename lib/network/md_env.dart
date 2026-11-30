@@ -14,13 +14,8 @@ enum MDEnv {
   static const String telephone = '18527671224';
   static const String icpLicense = '鄂ICP备2026035920号-2A';
 
-  /// 当前使用的域名
-  static bool get isZslx =>
-      Uri.tryParse(MDEnv.current.url)?.host.contains('zhuoshilx') ?? true;
-
   /// 百家云sdk appId
   static String get bjyAppId {
-    if (isZslx) return '66514664';
     return '54200585';
   }
 
@@ -31,7 +26,7 @@ enum MDEnv {
   String get url {
     switch (this) {
       case .test:
-        return 'http://api_test.edugkw.com';
+        return 'http://apitest.zhuoshilx.com';
       case .product:
         return 'http://api.zhuoshilx.com';
     }
@@ -41,7 +36,7 @@ enum MDEnv {
   String get iapUrl {
     switch (this) {
       case .test:
-        return "http://api.eduxingchen.com/apiv1/";
+        return "http://apitest.zhuoshilx.com/apiv1/";
       case .product:
         return 'https://apiios.zhuoshilx.com/apiv1';
     }
