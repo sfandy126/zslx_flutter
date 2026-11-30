@@ -390,9 +390,9 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
                     Text(
                       '今日课程(${_dateText(_selectedDate)})',
                       style: TextStyle(
-                        color: AppColors.title,
+                        color: AppColors.bigTitle,
                         fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -470,9 +470,9 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
               Text(
                 '我的课程',
                 style: TextStyle(
-                  color: AppColors.title,
+                  color: AppColors.bigTitle,
                   fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const Spacer(),
@@ -676,12 +676,12 @@ class _LearnCourseTile extends StatelessWidget {
                   children: [
                     Text(
                       course.title,
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: AppColors.title,
                         fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 5),
