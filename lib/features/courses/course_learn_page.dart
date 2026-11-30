@@ -327,7 +327,10 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
                         ),
                         header: Column(
                           children: [
-                            _buildDateSection(),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: _buildDateSection(),
+                            ),
                             const SizedBox(height: 12),
                             _buildCourseSectionHeader(),
                           ],
@@ -372,14 +375,8 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
 
   Widget _buildDateSection() {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFDCE8F3)),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Column(
+      color: AppColors.white,
+      child: Column(
         children: [
           Material(
             color: const Color(0xFFFAFCFF),
@@ -454,7 +451,6 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
             ..._appointments.map(_buildAppointment),
           ],
         ),
-      ),
     );
   }
 
@@ -500,7 +496,7 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: SizedBox(
         height: 56,
