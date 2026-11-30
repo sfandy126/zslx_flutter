@@ -34,6 +34,7 @@ class WebPage extends StatefulWidget {
   final Future<MDShareData>? shareData;
   final ValueChanged<Map<String, dynamic>>? onOpenCourseDetail;
   final VoidCallback? onOpenAppLogin;
+  List<Widget> get leadingActions => const [];
 
   /// Whether the share button should be shown. Subclasses may override this.
   bool shouldShowShare({MDShareData? data, bool dataLoaded = false}) => switch (shareType) {
@@ -291,6 +292,7 @@ class _WebPageState extends State<WebPage> {
           title: widget.title ?? '',
           onBackPressed: _goBack,
           actions: [
+            ...widget.leadingActions,
             if (_shouldShowShare)
               IconButton(
                 icon: SvgPicture.asset(

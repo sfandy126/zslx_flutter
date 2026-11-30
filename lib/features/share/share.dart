@@ -45,6 +45,7 @@ class MDShareData {
   /// 链接地址（method 为 link 时需传）
   final String? link;
 
+
   /// 资源地址：image/file 为图片/文件地址；link 时可作为缩略图来源（可选）
   final String? url;
 
