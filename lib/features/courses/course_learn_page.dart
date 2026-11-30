@@ -374,25 +374,52 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFDCE8F3)),
       ),
-      child: Column(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Column(
         children: [
-          SizedBox(
-            height: 50,
-            width: double.infinity,
-            child: GestureDetector(
+          Material(
+            color: const Color(0xFFFAFCFF),
+            child: InkWell(
               onTap: _openCalendar,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Container(
+                height: 54,
+                width: double.infinity,
+                padding: const EdgeInsets.only(left: 12, right: 16),
                 child: Row(
                   children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F8FF),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Icon(
+                        Icons.calendar_month_outlined,
+                        size: 16,
+                        color: AppColors.theme,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
                     Text(
-                      '今日课程(${_dateText(_selectedDate)})',
+                      '今日课程',
                       style: TextStyle(
                         color: AppColors.bigTitle,
                         fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      _headerDateText(_selectedDate),
+                      style: TextStyle(
+                        color: AppColors.content,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -425,10 +452,24 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
             )
           else
             ..._appointments.map(_buildAppointment),
-        ],
+          ],
+        ),
       ),
     );
   }
+
+  String _headerDateText(DateTime date) =>
+      '${date.month}月${date.day.toString().padLeft(2, '0')}日 · ${_weekdayText(date.weekday)}';
+
+  String _weekdayText(int weekday) => switch (weekday) {
+    DateTime.monday => '周一',
+    DateTime.tuesday => '周二',
+    DateTime.wednesday => '周三',
+    DateTime.thursday => '周四',
+    DateTime.friday => '周五',
+    DateTime.saturday => '周六',
+    _ => '周日',
+  };
 
   Widget _buildAppointment(_DateCourse course) {
     final row = _AppointmentTile(
@@ -522,20 +563,50 @@ class _AppointmentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final category = switch (course.type) {
+      'gk' => '公开课',
+      'bs' => '笔试课',
+      'ms' => '面试课',
+      'ydy' => '一对一',
+      'zx' => '微课堂',
+      _ => '',
+    };
     return Container(
       height: 80,
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.line, width: 0.7)),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MDNetImage(
-            imageUrl: course.picture,
-            width: 100,
-            height: 48,
-            borderRadius: BorderRadius.circular(6),
+          Stack(
+            alignment: Alignment.bottomLeft,
+            children: [
+              MDNetImage(
+                imageUrl: course.picture,
+                width: 100,
+                height: 48,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              if (category.isNotEmpty)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.theme,
+                    borderRadius: const BorderRadius.only(
+                      topRight: Radius.circular(6),
+                      bottomLeft: Radius.circular(6),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      category,
+                      style: TextStyle(color: AppColors.white, fontSize: 9),
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(width: 12),
           Expanded(
