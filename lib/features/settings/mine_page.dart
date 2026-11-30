@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:provider/provider.dart';
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:zslx_flutter/router/app_router.dart';
 
 import '../../utils/utils.dart';
@@ -555,12 +554,15 @@ class _MinePageState extends State<MinePage> {
     AppRouter.pushNamed(context, RouterNames.wallet);
   }
 
-  Future<void> _callCustomerService() async {
-    final uri = Uri(scheme: 'tel', path: MDEnv.telephone);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-      return;
-    }
+  void _callCustomerService() {
+    AppRouter.pushNamed<void>(
+      context,
+      RouterNames.web,
+      extra: {
+        'title': '在线客服',
+        'url': MDEnv.current.onlineServiceUrl,
+      },
+    );
   }
 }
 

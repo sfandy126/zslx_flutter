@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 enum MDEnv {
   test,
   product;
@@ -43,6 +45,12 @@ enum MDEnv {
       case .product:
         return 'https://apiios.zhuoshilx.com/apiv1';
     }
+  }
+
+  /// 在线客服地址
+  String get onlineServiceUrl {
+    final platform = Platform.isIOS ? 'ios' : 'android';
+    return 'https://www.zhuoshilx.com/customer-service.html?platform=$platform';
   }
 
   /// 切换下一个环境
