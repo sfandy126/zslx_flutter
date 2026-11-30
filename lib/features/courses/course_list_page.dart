@@ -329,7 +329,7 @@ class CompactCourseCard extends StatelessWidget {
                       if (course.isLive || category.isNotEmpty)
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: AppColors.theme,
+                            color: AppColors.courseTag,
                             borderRadius: const BorderRadius.only(
                               topRight: Radius.circular(6),
                               bottomLeft: Radius.circular(8),

@@ -75,4 +75,8 @@ class AppColors {
 
   /// 警告提示内容色
   static final Color warningContent = HexColor.fromHex('#92400E');
+
+  /// 课程封面上的课类型标签颜色
+  static final Color courseTag = HexColor.fromHex('#2868B2');
+
 }

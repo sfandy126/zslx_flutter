@@ -708,7 +708,7 @@ class _CourseCard extends StatelessWidget {
                   if (category != null)
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: AppColors.theme,
+                        color: AppColors.courseTag,
                         borderRadius: const BorderRadius.only(
                           topRight: Radius.circular(6),
                           bottomLeft: Radius.circular(8),

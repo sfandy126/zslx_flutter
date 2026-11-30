@@ -585,7 +585,7 @@ class _AppointmentTile extends StatelessWidget {
               if (category.isNotEmpty)
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: AppColors.theme,
+                    color: AppColors.courseTag,
                     borderRadius: const BorderRadius.only(
                       topRight: Radius.circular(6),
                       bottomLeft: Radius.circular(6),
@@ -732,7 +732,7 @@ class _LearnCourseTile extends StatelessWidget {
                       bottom: 0,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: AppColors.theme,
+                          color: AppColors.courseTag,
                           borderRadius: const BorderRadius.only(
                             topRight: Radius.circular(6),
                             bottomLeft: Radius.circular(6),
