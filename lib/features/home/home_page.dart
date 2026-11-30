@@ -232,8 +232,18 @@ class _HomePageState extends State<HomePage> {
             const courseTypes = {'gk', 'bs', 'ms', 'ydy', 'zx'};
             if (courseTypes.contains(banner.jumpType)) {
               _openCourseDetail(banner.jumpId, banner.jumpType);
-            } else {
-              _openWeb(banner.link);
+            } else if (banner.url.isNotEmpty) {
+              _openWeb(banner.url);
+            }else if (banner.jumpType == 'article') {
+              AppRouter.pushNamed<void>(
+                context,
+                RouterNames.articleDetail,
+                queryParameters: {
+                  'url': banner.url,
+                  'special': banner.special,
+                  'id': banner.jumpId,
+                },
+              );
             }
           },
         ),
@@ -877,15 +887,17 @@ class _HomeData {
 
 class _HomeBanner {
   _HomeBanner.fromJson(Map<String, dynamic> json)
-    : imageUrl = json.mdString('banner_url') ?? json.mdStringOr('image_url'),
-      jumpType = json.mdString('behavior_type') ?? json.mdStringOr('jump_type'),
-      jumpId = json.mdString('behavior_id') ?? json.mdStringOr('jump_id'),
-      link = json.mdStringOr('link');
+    : imageUrl = json.mdStringOr('banner_url'),
+      jumpType = json.mdStringOr('behavior_type'),
+      jumpId = json.mdStringOr('behavior_id'),
+      url = json.mdStringOr('link'),
+      special = json.mdStringOr('special');
 
   final String imageUrl;
   final String jumpType;
   final String jumpId;
-  final String link;
+  final String url;
+  final String special;
 }
 
 class _HomeCourse {
