@@ -99,15 +99,15 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
       }
 
       final result = await MDPost.sendApiSession(
-        cmd: .myCourses,
+        cmd: .coursePrebookList,
         params: {
-          'page': page,
-          'cate_id': _filter.isFree ? 3 : 0,
-          'expired': _filter.validity,
+          'p': page,
+          'is_type': _filter.courseRange, // 1有效全部、2有效公开、3有效付费、4过期。与course_type叠加过滤。
+          'course_type': _filter.courseType,
         },
       );
       if (result.isSuccess) {
-        final courses = _listFrom(result.data?['data'])
+        final courses = _listFrom(result.data?['ck_list'])
             .map(_LearnCourse.fromJson)
             .toList();
         return RefreshResult.success(
@@ -252,7 +252,7 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
     AppRouter.pushNamed<void>(
       context,
       RouterNames.courseList,
-      queryParameters: {'type': _filter.isFree ? 'gk' : 'bs'},
+      queryParameters: {'type': _filter.courseType},
     );
   }
 
@@ -584,7 +584,7 @@ class _AppointmentTile extends StatelessWidget {
                 imageUrl: course.picture,
                 width: 100,
                 height: 48,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(8),
               ),
               if (category.isNotEmpty)
                 DecoratedBox(
@@ -695,29 +695,79 @@ class _LearnCourseTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final expired = course.expired == 1;
     final hidden = course.isHidden;
+    final category = switch (course.type) {
+      'gk' => '公开课',
+      'bs' => '笔试课',
+      'ms' => '面试课',
+      'ydy' => '一对一',
+      'zx' => '微课堂',
+      _ => '',
+    };
     return Material(
       color: AppColors.white,
       child: InkWell(
         onTap: onTap,
         child: Container(
-          height: 124,
-          padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
+          height: 128,
+          padding: const EdgeInsets.fromLTRB(12, 18, 12, 18),
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: AppColors.line, width: 0.7)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Stack(
-                clipBehavior: Clip.hardEdge,
-                children: [
-                  MDNetImage(
-                    imageUrl: course.picture,
-                    width: 144,
-                    height: 92,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  if (hidden || expired)
+              Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: 144,
+                  height: 92,
+                  child: Stack(
+                    clipBehavior: Clip.hardEdge,
+                    children: [
+                    Positioned.fill(
+                      child: MDNetImage(
+                        imageUrl: course.picture,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                  if (category.isNotEmpty)
+                    Positioned(
+                      left: 0,
+                      bottom: 0,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.theme,
+                          borderRadius: const BorderRadius.only(
+                            topRight: Radius.circular(6),
+                            bottomLeft: Radius.circular(6),
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          child: Text(category, style: TextStyle(color: AppColors.white, fontSize: 10)),
+                        ),
+                      ),
+                    ),
+                  if (expired)
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: const Color(0x660F2438),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Center(
+                          child: Text(
+                            '已过期',
+                            style: TextStyle(
+                              color: AppColors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (hidden)
                     Positioned(
                       top: 6,
                       left: -24,
@@ -729,7 +779,7 @@ class _LearnCourseTile extends StatelessWidget {
                           color: AppColors.content,
                           padding: const EdgeInsets.symmetric(vertical: 3),
                           child: Text(
-                            hidden ? '已下架' : '已过期',
+                            '已下架',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 10,
@@ -738,7 +788,9 @@ class _LearnCourseTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                ],
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -755,30 +807,60 @@ class _LearnCourseTile extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: 5),
+                    if (course.remainingHours != null) ...[
+                      const SizedBox(height: 6),
+                      Text('剩余 ${course.remainingHours} 课时', style: TextStyle(color: AppColors.theme, fontSize: 14, fontWeight: FontWeight.w600)),
+                    ],
+                    if (course.remainingHours == null && course.tags.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final (index, tag) in course.tags.indexed)
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  left: index == 0 ? 0 : 4,
+                                ),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: index.isEven
+                                        ? AppColors.paleOrange
+                                        : AppColors.lightTheme,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 1,
+                                    ),
+                                    child: Text(
+                                      tag,
+                                      style: TextStyle(
+                                        color: index.isEven
+                                            ? AppColors.warningTitle
+                                            : AppColors.theme,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
                     Text(
-                      course.remainingHours == null
-                          ? '共${course.hours}课时'
-                          : '共${course.remainingHours}/${course.hours}课时',
+                      '共 ${course.hours} 课时${course.teacher.isEmpty ? '' : ' · ${course.teacher}'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: AppColors.content, fontSize: 12),
                     ),
-                    if (course.teacher.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        course.teacher,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.content,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
                     const Spacer(),
                     Text(
-                      '有效期至:${course.validUntil.isEmpty ? '--' : course.validUntil}',
+                      '有效期至 ${course.validUntil.isEmpty ? '--' : course.validUntil}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: AppColors.theme, fontSize: 12),
@@ -852,14 +934,14 @@ class _LearnFilterSheet extends StatefulWidget {
 }
 
 class _LearnFilterSheetState extends State<_LearnFilterSheet> {
-  late bool _isFree;
-  late int _validity;
+  late int _courseRange;
+  late String _courseType;
 
   @override
   void initState() {
     super.initState();
-    _isFree = widget.initialFilter.isFree;
-    _validity = widget.initialFilter.validity;
+    _courseRange = widget.initialFilter.courseRange;
+    _courseType = widget.initialFilter.courseType;
   }
 
   @override
@@ -889,7 +971,7 @@ class _LearnFilterSheetState extends State<_LearnFilterSheet> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                 child: Text(
-                  '类型',
+                  '课程范围',
                   style: TextStyle(
                     color: AppColors.title,
                     fontSize: 15,
@@ -898,20 +980,25 @@ class _LearnFilterSheetState extends State<_LearnFilterSheet> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-                child: Row(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                child: Wrap(
+                  direction: Axis.horizontal,
+                  alignment: WrapAlignment.start,
+                  runAlignment: WrapAlignment.start,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    _FilterOption(
-                      title: '付费课',
-                      selected: !_isFree,
-                      onTap: () => setState(() => _isFree = false),
-                    ),
-                    const SizedBox(width: 12),
-                    _FilterOption(
-                      title: '免费课',
-                      selected: _isFree,
-                      onTap: () => setState(() => _isFree = true),
-                    ),
+                      for (final (value, title) in [
+                        (_LearnFilter.allRange, '全部'),
+                        (3, '付费课'),
+                        (2, '公开课'),
+                        (4, '过期课'),
+                      ])
+                        _FilterOption(
+                          title: title,
+                          selected: _courseRange == value,
+                          onTap: () => setState(() => _courseRange = value),
+                        ),
                   ],
                 ),
               ),
@@ -919,7 +1006,7 @@ class _LearnFilterSheetState extends State<_LearnFilterSheet> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                 child: Text(
-                  '有效期',
+                  '课程类型',
                   style: TextStyle(
                     color: AppColors.title,
                     fontSize: 15,
@@ -928,26 +1015,27 @@ class _LearnFilterSheetState extends State<_LearnFilterSheet> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-                child: Row(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                child: Wrap(
+                  direction: Axis.horizontal,
+                  alignment: WrapAlignment.start,
+                  runAlignment: WrapAlignment.start,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    _FilterOption(
-                      title: '有效',
-                      selected: _validity == 1,
-                      onTap: () => setState(() => _validity = 1),
-                    ),
-                    const SizedBox(width: 12),
-                    _FilterOption(
-                      title: '过期',
-                      selected: _validity == 3,
-                      onTap: () => setState(() => _validity = 3),
-                    ),
-                    const SizedBox(width: 12),
-                    _FilterOption(
-                      title: '全部',
-                      selected: _validity == 2,
-                      onTap: () => setState(() => _validity = 2),
-                    ),
+                      for (final (value, title) in [
+                        (_LearnFilter.allCourseTypes, '全部'),
+                        ('gk', '公开'),
+                        ('bs', '笔试'),
+                        ('ms', '面试'),
+                        ('ydy', '一对一'),
+                        ('zx', '微课堂'),
+                      ])
+                        _FilterOption(
+                          title: title,
+                          selected: _courseType == value,
+                          onTap: () => setState(() => _courseType = value),
+                        ),
                   ],
                 ),
               ),
@@ -959,7 +1047,10 @@ class _LearnFilterSheetState extends State<_LearnFilterSheet> {
                   child: FilledButton(
                     onPressed: () => Navigator.pop(
                       context,
-                      _LearnFilter(isFree: _isFree, validity: _validity),
+                      _LearnFilter(
+                        courseRange: _courseRange,
+                        courseType: _courseType,
+                      ),
                     ),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.theme,
@@ -999,22 +1090,24 @@ class _FilterOption extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(24),
       onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 36),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.lightTheme : AppColors.background,
-          borderRadius: BorderRadius.circular(24),
-          border: selected
-              ? Border.all(color: AppColors.theme, width: 1)
-              : null,
-        ),
-        child: Text(
-          title,
-          style: TextStyle(
-            color: selected ? AppColors.theme : AppColors.content,
-            fontSize: 13,
+      child: IntrinsicWidth(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 36),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.lightTheme : AppColors.background,
+            borderRadius: BorderRadius.circular(24),
+            border: selected
+                ? Border.all(color: AppColors.theme, width: 1)
+                : null,
+          ),
+          child: Text(
+            title,
+            style: TextStyle(
+              color: selected ? AppColors.theme : AppColors.content,
+              fontSize: 13,
+            ),
           ),
         ),
       ),
@@ -1283,19 +1376,25 @@ class _SheetTitle extends StatelessWidget {
 }
 
 class _LearnFilter {
-  const _LearnFilter({this.isFree = false, this.validity = 1});
+  static const allRange = 1;
+  static const allCourseTypes = 'all';
 
-  final bool isFree;
-  final int validity;
+  const _LearnFilter({
+    this.courseRange = allRange,
+    this.courseType = allCourseTypes,
+  });
+
+  final int courseRange;
+  final String courseType;
 
   @override
   bool operator ==(Object other) =>
       other is _LearnFilter &&
-      other.isFree == isFree &&
-      other.validity == validity;
+      other.courseRange == courseRange &&
+      other.courseType == courseType;
 
   @override
-  int get hashCode => Object.hash(isFree, validity);
+  int get hashCode => Object.hash(courseRange, courseType);
 }
 
 class _DateCourse {
@@ -1373,6 +1472,7 @@ class _LearnCourse {
     this.orderId = '',
     this.hours = 0,
     this.remainingHours,
+    this.tags = const [],
     this.expired = 0,
     this.isHidden = false,
   });
@@ -1385,21 +1485,38 @@ class _LearnCourse {
   final String teacher;
   final String orderId;
   final int hours;
-  final int? remainingHours;
+  final num? remainingHours;
+  final List<String> tags;
   final int expired;
   final bool isHidden;
 
   factory _LearnCourse.fromJson(Map<String, Object?> json) {
+    final teacherInfo = json['teacher_info'];
+    final teacher = teacherInfo is Map
+        ? (teacherInfo['name'] ?? teacherInfo['teacher_name'])?.toString() ?? ''
+        : (json['teacher_name'] ?? '').toString();
+    final rawTags = json['tag'] ?? json['tags'] ?? json['label_list'];
     return _LearnCourse(
-      id: (json['course_id'] ?? json['id']).mdToString(),
+      id: (json['c_id'] ?? json['course_id'] ?? json['id']).mdToString(),
       type: json['type'].mdToString(),
-      title: json['title'].mdToString(),
-      picture: json['photo'].mdToString(),
-      validUntil: json['validate'].mdToString(),
-      teacher: json['teacher_name'].mdToString(),
-      orderId: json['order_id'].mdToString(),
-      hours: json['keshi'].mdToInt(),
-      remainingHours: json['keshi_left'].mdIntOrNull,
+      title: (json['name'] ?? json['title']).mdToString(),
+      picture: (json['img'] ?? json['photo']).mdToString(),
+      validUntil: (json['vali'] ?? json['validate']).mdToString(),
+      teacher: teacher,
+      orderId: (json['o_id'] ?? json['order_id']).mdToString(),
+      hours: (json['ks'] ?? json['keshi']).mdToInt(),
+      remainingHours: num.tryParse(
+        (json['ks_left'] ?? json['keshi_left'])?.toString() ?? '',
+      ),
+      tags: switch (rawTags) {
+        List values => values
+            .map<String>((tag) => tag is Map
+                ? tag['name']?.toString() ?? ''
+                : tag?.toString() ?? '')
+            .where((tag) => tag.isNotEmpty)
+            .toList(),
+        _ => const [],
+      },
       expired: json['expired'].mdToInt(),
       isHidden: json['is_hide'].mdToInt() == 1,
     );

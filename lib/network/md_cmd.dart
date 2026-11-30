@@ -40,7 +40,7 @@ enum MDCmd {
   memberInfo('zs_member_info'), // member_info
   login('zs_login'), // login_v2
   courseDetail('zs_course_detail'), // course_detail
-  myCourses('zs_my_courses'), // new_my_course
+  myCourses('zs_my_courses'), // new_my_course 1.1.3废弃，改成kc_list
   home('home_ios'),
   sendCode('zs_send_code'), // send_sms_code
   forgotPwd('zs_forgot_pwd'), // forgot_pwd
