@@ -104,6 +104,27 @@ class _FavoritesPageState extends State<FavoritesPage> {
     }
   }
 
+  Future<void> _openArticle(ArticleSummary article) async {
+    final url = article.url.trim();
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        !uri.hasAuthority ||
+        !{'http', 'https'}.contains(uri.scheme)) {
+      MDTotast.error('资讯地址无效');
+      return;
+    }
+    await AppRouter.pushNamed<void>(
+      context,
+      RouterNames.articleDetail,
+      queryParameters: {
+        'url': url,
+        'special': article.special,
+        'id': article.id,
+      },
+    );
+    if (mounted) _articleKey.currentState?.refresh();
+  }
+
   Future<void> _openLogin() async {
     await AppRouter.pushNamed<void>(context, RouterNames.login);
     if (mounted && MDUser.defualt.islogined) {
@@ -214,6 +235,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
         padding: const EdgeInsets.only(bottom: 10),
         child: _FavoriteArticleTile(
           article: article,
+          onTap: () => _openArticle(article),
           onCancel: () => unawaited(
             _cancelFavorite(
               .articleFavorite,
@@ -395,9 +417,14 @@ class _FavoriteTile extends StatelessWidget {
 }
 
 class _FavoriteArticleTile extends StatelessWidget {
-  const _FavoriteArticleTile({required this.article, required this.onCancel});
+  const _FavoriteArticleTile({
+    required this.article,
+    required this.onTap,
+    required this.onCancel,
+  });
 
   final ArticleSummary article;
+  final VoidCallback onTap;
   final VoidCallback onCancel;
 
   @override
@@ -419,7 +446,13 @@ class _FavoriteArticleTile extends StatelessWidget {
             ),
           ],
         ),
-        child: ArticleCard(article: article),
+        child: Semantics(
+          button: true,
+          child: GestureDetector(
+            onTap: onTap,
+            child: ArticleCard(article: article),
+          ),
+        ),
       ),
     );
   }

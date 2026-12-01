@@ -11,9 +11,15 @@ class ArticleSummary {
           json.mdString('url') ??
           json.mdStringOr('link'),
       title = (json['title'] ?? json['name']).mdToString(),
-      category = (json['cate_name'] ?? json['category_name']).mdToString(),
-      date = (json['date'] ?? json['add_time'] ?? json['publish_time'])
-          .mdToString(),
+      category =
+          (json['cate_name'] ?? json['sub_cat_name'] ?? json['category_name'])
+              .mdToString(),
+      date =
+          (json['date'] ??
+                  json['time'] ??
+                  json['add_time'] ??
+                  json['publish_time'])
+              .mdToString(),
       views = (json['view'] ?? json['scan'] ?? json['views']).mdToString(),
       recommended =
           castTo<bool>(json['is_recommend'] ?? json['recommend']) ?? false;
