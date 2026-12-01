@@ -19,6 +19,9 @@ class AppColors {
   static const Color paleBlue = Color(0xFFD9E9F6);
   static const Color coralOrange = Color(0xFFE85F3D);
   static const Color seaGreen = Color(0xFF329879);
+  static const Color startTitle = Color(0xFF204961);
+  static const Color startDivider = Color(0xFFC9A66E);
+  static const Color startCaption = Color(0xFF557B92);
   static const Color goldenOrange = Color(0xFFDC8D22);
   static const Color paleOrange = Color(0xFFFFF4DC);
 
@@ -78,5 +81,4 @@ class AppColors {
 
   /// 课程封面上的课类型标签颜色
   static final Color courseTag = HexColor.fromHex('#2868B2');
-
 }

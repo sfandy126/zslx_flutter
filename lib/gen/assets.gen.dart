@@ -165,20 +165,12 @@ class $AssetsImagesHomeGen {
 class $AssetsImagesLaunchGen {
   const $AssetsImagesLaunchGen();
 
-  /// File path: assets/images/launch/startBg.png
-  AssetGenImage get startBg =>
-      const AssetGenImage('assets/images/launch/startBg.png');
-
-  /// File path: assets/images/launch/startBot.png
-  AssetGenImage get startBot =>
-      const AssetGenImage('assets/images/launch/startBot.png');
-
-  /// File path: assets/images/launch/startCent.png
-  AssetGenImage get startCent =>
-      const AssetGenImage('assets/images/launch/startCent.png');
+  /// File path: assets/images/launch/startLandscape.jpg
+  AssetGenImage get startLandscape =>
+      const AssetGenImage('assets/images/launch/startLandscape.jpg');
 
   /// List of all assets
-  List<AssetGenImage> get values => [startBg, startBot, startCent];
+  List<AssetGenImage> get values => [startLandscape];
 }
 
 class $AssetsImagesMineGen {

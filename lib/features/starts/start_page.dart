@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -31,8 +30,6 @@ class _StartPageState extends State<StartPage> {
     _privacyPolicyRecognizer = TapGestureRecognizer()
       ..onTap = () => _openLegalPage(MDEnv.urlForPrivate, '隐私政策');
 
-    _hideSystemBars();
-
     _startLaunch();
   }
 
@@ -44,32 +41,20 @@ class _StartPageState extends State<StartPage> {
   }
 
   Future<void> _startLaunch() async {
-    await Future.delayed(const Duration(milliseconds: 1500));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
-
-    final prefs = await SharedPreferences.getInstance();
-    final hasAgreedPrivacy = prefs.getBool(_keyFirstStart) ?? false;
-
-    if (!mounted) return;
-
-    if (hasAgreedPrivacy) {
-      _goToMain();
-    } else {
-      _showPrivacyAlert();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      if (prefs.getBool(_keyFirstStart) ?? false) {
+        await _goToMain();
+      } else {
+        await _showPrivacyAlert();
+      }
+    } catch (error) {
+      Utils.log('StartPage launch failed: $error');
+      if (mounted) MDTotast.error('进入首页失败');
     }
-  }
-
-  Future<void> _showSystemBars() {
-    if (!Platform.isAndroid) return Future<void>.value();
-    return SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
-    );
-  }
-
-  Future<void> _hideSystemBars() {
-    if (!Platform.isAndroid) return Future<void>.value();
-    return SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
   }
 
   Future<void> _goToMain() async {
@@ -78,13 +63,12 @@ class _StartPageState extends State<StartPage> {
     await UmServer.init();
     UmServer.bindUserId(MDUser.defualt.uid);
     BjyServer.initialize();
-    await _showSystemBars();
     if (!mounted) return;
     AppRouter.goNamed(context, RouterNames.main);
   }
 
-  void _showPrivacyAlert() {
-    showDialog<void>(
+  Future<void> _showPrivacyAlert() async {
+    final agreed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) => PopScope(
@@ -202,14 +186,14 @@ class _StartPageState extends State<StartPage> {
         ),
       ),
     );
+    if (mounted && agreed == true) await _goToMain();
   }
 
   Future<void> _agreePrivacy() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyFirstStart, true);
     if (!mounted) return;
-    Navigator.of(context).pop(); // 关闭弹窗
-    _goToMain();
+    Navigator.of(context).pop(true);
   }
 
   void _denyPrivacy() {
@@ -217,50 +201,95 @@ class _StartPageState extends State<StartPage> {
   }
 
   Future<void> _openLegalPage(String url, String title) async {
-    await _showSystemBars();
     if (!mounted) return;
     await AppRouter.pushNamed<void>(
       context,
       RouterNames.web,
       queryParameters: {'url': url, 'title': title},
     );
-    if (!mounted) return;
-    await _hideSystemBars();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // 全屏背景图
-          const Image(
-            image: AssetImage('assets/images/launch/startBg.png'),
-            fit: BoxFit.cover,
-          ),
-          // 中心图标 202×241
-          Center(
-            child: Image.asset(
-              'assets/images/launch/startCent.png',
-              width: 202,
-              height: 241,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            const Image(
+              image: AssetImage('assets/images/launch/startLandscape.jpg'),
+              fit: BoxFit.cover,
             ),
-          ),
-          // 底部图标 125×52，水平居中，距底部 54
-          Positioned(
-            bottom: 54,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Image.asset(
-                'assets/images/launch/startBot.png',
-                width: 125,
-                height: 52,
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final height = constraints.maxHeight;
+                  return Column(
+                    children: [
+                      const Spacer(flex: 7),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            children: [
+                              SvgPicture.asset(
+                                'assets/images/home/homeLogo.svg',
+                                width: constraints.maxWidth * .5,
+                                fit: BoxFit.contain,
+                                semanticsLabel: '卓仕遴选',
+                              ),
+                              SizedBox(height: height * .038),
+                              Container(
+                                width: 1,
+                                height: height * .042,
+                                color: AppColors.startDivider,
+                              ),
+                              SizedBox(height: height * .031),
+                              Text(
+                                '卓然而立\n仕途可期',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: AppColors.startTitle,
+                                  fontSize: constraints.maxWidth * .072,
+                                  height: 1.85,
+                                  letterSpacing: constraints.maxWidth * .014,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              SizedBox(height: height * .019),
+                              const Text(
+                                '专注公务员遴选',
+                                style: TextStyle(
+                                  color: AppColors.startCaption,
+                                  fontSize: 11,
+                                  letterSpacing: 4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Spacer(flex: 4),
+                      SizedBox(height: 48 + height * .028),
+                      const Text(
+                        '卓仕遴选 · 让学习更有方向',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.startCaption,
+                          fontSize: 10,
+                          letterSpacing: 2,
+                        ),
+                      ),
+                      SizedBox(height: height * .018),
+                    ],
+                  );
+                },
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
