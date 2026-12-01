@@ -6,20 +6,12 @@ class ArticleSummary {
   ArticleSummary(Map<String, Object?> json)
     : id = (json['article_id'] ?? json['news_id'] ?? json['id']).mdToString(),
       special = json['special'].mdToString(),
-      url =
-          json.mdString('article_link') ??
-          json.mdString('url') ??
-          json.mdStringOr('link'),
+      url = json.mdString('article_link') ?? json.mdString('url') ?? json.mdStringOr('link'),
       title = (json['title'] ?? json['name']).mdToString(),
       category =
-          (json['cate_name'] ?? json['sub_cat_name'] ?? json['category_name'])
-              .mdToString(),
+          (json['sub_cat_name'] ?? json['cate_name'] ?? json['category_name']).mdToString(),
       date =
-          (json['date'] ??
-                  json['time'] ??
-                  json['add_time'] ??
-                  json['publish_time'])
-              .mdToString(),
+          (json['time'] ?? json['add_time'] ?? json['publish_time']).mdToString(),
       views = (json['view'] ?? json['scan'] ?? json['views']).mdToString(),
       recommended =
           castTo<bool>(json['is_recommend'] ?? json['recommend']) ?? false;
