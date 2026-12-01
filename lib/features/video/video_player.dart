@@ -76,8 +76,9 @@ class _MDVideoPlayerState extends State<MDVideoPlayer> {
         oldWidget.startAt != widget.startAt ||
         oldWidget.autoPlay != widget.autoPlay ||
         oldWidget.looping != widget.looping ||
-        oldWidget.aspectRatio != widget.aspectRatio ||
-        oldWidget.placeholder != widget.placeholder;
+        oldWidget.aspectRatio != widget.aspectRatio;
+
+    // 父页面重建时通常会创建新的封面 Widget，不能因此重置播放进度和暂停状态。
 
     if (shouldRecreateController) {
       _playerKey = UniqueKey();
