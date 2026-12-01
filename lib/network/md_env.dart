@@ -1,5 +1,7 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart';
+
 enum MDEnv {
   test,
   product;
@@ -20,7 +22,12 @@ enum MDEnv {
   }
 
   /// 当前使用的环境
-  static const MDEnv current = .product;
+  static MDEnv get current {
+    if (kDebugMode) {
+      return .product;
+    }
+    return .product;
+  }
 
   /// api地址
   String get url {
