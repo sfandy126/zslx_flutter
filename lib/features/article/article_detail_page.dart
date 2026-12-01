@@ -12,11 +12,15 @@ class ArticleDetailPage extends WebPage {
     String? special,
     String? id,
   }) {
-    final details = _loadDetails(special, id);
+    final normalizedSpecial = special?.trim() ?? '';
+    final articleSpecial = normalizedSpecial.isEmpty
+        ? 'news'
+        : normalizedSpecial;
+    final details = _loadDetails(articleSpecial, id);
     return ArticleDetailPage._(
       key: key,
       url: url,
-      special: special,
+      special: articleSpecial,
       id: id,
       details: details,
     );
@@ -34,17 +38,13 @@ class ArticleDetailPage extends WebPage {
          shareData: details.then((value) => value.shareData),
        );
 
-  final String? special;
+  final String special;
   final String? id;
   final Future<_ArticleDetails> _details;
 
   @override
   List<Widget> get leadingActions => [
-    _ArticleFavoriteButton(
-      special: special,
-      id: id,
-      details: _details,
-    ),
+    _ArticleFavoriteButton(special: special, id: id, details: _details),
   ];
 
   @override
@@ -56,17 +56,14 @@ class ArticleDetailPage extends WebPage {
       (data?.link?.trim().isNotEmpty ?? false);
 
   static Future<_ArticleDetails> _loadDetails(
-    String? special,
+    String special,
     String? id,
   ) async {
     Map<String, dynamic>? details;
     try {
       final result = await MDPost.sendApiSession(
         cmd: .articleNewsDetail,
-        params: {
-          'special': special?.trim() ?? '',
-          'news_id': id?.trim() ?? '',
-        },
+        params: {'special': special, 'news_id': id?.trim() ?? ''},
       );
       if (result.isSuccess) details = result.data;
     } catch (error) {
@@ -99,7 +96,7 @@ class _ArticleFavoriteButton extends StatefulWidget {
     required this.details,
   });
 
-  final String? special;
+  final String special;
   final String? id;
   final Future<_ArticleDetails> details;
 
@@ -142,10 +139,7 @@ class _ArticleFavoriteButtonState extends State<_ArticleFavoriteButton> {
     try {
       final result = await MDPost.sendApiSession(
         cmd: .articleFavorite,
-        params: {
-          'special': widget.special ?? '',
-          'id': widget.id ?? '',
-        },
+        params: {'special': widget.special, 'id': widget.id ?? ''},
       );
       if (!mounted) return;
       if (!result.isSuccess) {
@@ -167,9 +161,10 @@ class _ArticleFavoriteButtonState extends State<_ArticleFavoriteButton> {
   Widget build(BuildContext context) => IconButton(
     tooltip: _isFavorite ? '取消收藏' : '收藏文章',
     onPressed: _loaded && !_busy ? _toggle : null,
-    icon: (_isFavorite
-            ? Assets.images.public.zsfavorited
-            : Assets.images.public.zsfavorite)
-        .svg(width: 24, height: 24),
+    icon:
+        (_isFavorite
+                ? Assets.images.public.zsfavorited
+                : Assets.images.public.zsfavorite)
+            .svg(width: 24, height: 24),
   );
 }
