@@ -91,7 +91,7 @@ dependencies:
   bjy_liveui_flutter: ^4.17.12
   bjy_playbackui_flutter: ^4.17.12
   #视频播放器
-  better_player_plus: ^2.0.0
+  better_player_plus: ^2.0.1
   # isar数据库
   isar_community: ^3.4.1
   isar_community_flutter_libs: ^3.4.1
