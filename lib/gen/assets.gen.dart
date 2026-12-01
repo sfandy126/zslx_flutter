@@ -147,6 +147,10 @@ class $AssetsImagesHomeGen {
   SvgGenImage get homeLogo =>
       const SvgGenImage('assets/images/home/homeLogo.svg');
 
+  /// File path: assets/images/home/zs_fn_live.svg
+  SvgGenImage get zsFnLive =>
+      const SvgGenImage('assets/images/home/zs_fn_live.svg');
+
   /// File path: assets/images/home/zs_hot.svg
   SvgGenImage get zsHot => const SvgGenImage('assets/images/home/zs_hot.svg');
 
@@ -158,6 +162,7 @@ class $AssetsImagesHomeGen {
     courseYdy,
     courseZx,
     homeLogo,
+    zsFnLive,
     zsHot,
   ];
 }

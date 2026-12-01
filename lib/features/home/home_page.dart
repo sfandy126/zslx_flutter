@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 
 import '../../router/app_router.dart';
+import '../../services/bjy_server.dart';
 import '../../utils/utils.dart';
 import '../../widgets/page_background.dart';
 import '../../widgets/refresh_list_view.dart';
@@ -24,6 +26,8 @@ class _HomePageState extends State<HomePage> {
   bool _hasLoadedHome = false;
   String _hotCategory = '';
   int _liveIndex = 0;
+  bool _openingLive = false;
+  final _homeListKey = GlobalKey<RefreshListViewState<_HomeData>>();
   late final HomeAlertManager _alertManager;
 
   @override
@@ -74,13 +78,42 @@ class _HomePageState extends State<HomePage> {
     return RefreshResult.failed(result.msg ?? '首页数据加载失败');
   }
 
-  void _openCourseDetail(String id, String type) {
+  Future<void> _openCourseDetail(String id, String type) async {
     if (id.isEmpty || type.isEmpty) return;
-    AppRouter.pushNamed<void>(
+    await AppRouter.pushNamed<void>(
       context,
       RouterNames.courseDetail,
       queryParameters: {'id': id, 'type': type},
     );
+  }
+
+  Future<void> _openLive(_HomeLiveCourse course) async {
+    if (_openingLive) return;
+    if (!course.isPurchased && course.type != 'gk') {
+      await _openCourseDetail(course.id, course.type);
+      if (mounted) _homeListKey.currentState?.refresh();
+      return;
+    }
+    if (course.sectionId.isEmpty || course.sectionType.isEmpty) {
+      MDTotast.error('暂无课堂信息');
+      return;
+    }
+
+    _openingLive = true;
+    try {
+      if (!MDUser.defualt.islogined) {
+        await AppRouter.pushNamed<void>(context, RouterNames.login);
+      }
+      if (!mounted || !MDUser.defualt.islogined) return;
+      await BjyServer.loadAndToLive(
+        params: {'type': course.sectionType, 'section_id': course.sectionId},
+      );
+    } catch (error) {
+      Utils.log('HomePage open live failed: $error');
+      if (mounted) MDTotast.error('直播打开失败，请稍后重试');
+    } finally {
+      _openingLive = false;
+    }
   }
 
   void _openWeb(String url) {
@@ -130,6 +163,7 @@ class _HomePageState extends State<HomePage> {
               _buildHeader(),
               Expanded(
                 child: RefreshListView<_HomeData>(
+                  key: _homeListKey,
                   padding: const EdgeInsets.only(bottom: 16),
                   enableLoadMore: false,
                   onData: (_) => _loadHome(),
@@ -363,81 +397,433 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildLive(List<CourseCardData> courses) {
+  Widget _buildLive(List<_HomeLiveCourse> courses) {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.lightTheme,
+        gradient: const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [AppColors.livePanelStart, AppColors.livePanelEnd],
+        ),
         border: Border.all(color: AppColors.paleBlue),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Column(
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Icon(Icons.live_tv_outlined, color: AppColors.coralOrange),
-              const SizedBox(width: 6),
-              const Expanded(
-                child: Text(
-                  '正在直播',
-                  style: TextStyle(
-                    color: AppColors.bigTitle,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+          Positioned(
+            top: -57,
+            right: -40,
+            child: IgnorePointer(
+              child: Container(
+                width: 168,
+                height: 168,
+                decoration: const BoxDecoration(
+                  color: AppColors.livePanelArc,
+                  shape: BoxShape.circle,
+                ),
+                padding: const EdgeInsets.all(15),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.livePanelArcCenter,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.paleBlue),
                   ),
                 ),
               ),
-              Text(
-                '● LIVE',
-                style: TextStyle(
-                  color: AppColors.coralOrange,
-                  fontWeight: FontWeight.bold,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+            child: _buildLiveContent(courses),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLiveCard(_HomeLiveCourse course) {
+    const coverAspectRatio = 1.44;
+    const columnGap = 16.0;
+    final radius = BorderRadius.circular(14);
+    void openLive() => _openLive(course);
+    final metadata = [
+      if (course.hours.isNotEmpty) '共${course.hours}课时',
+      if (course.teacher.isNotEmpty) course.teacher,
+    ].join(' · ');
+    final tagColors = [
+      (AppColors.seaGreen, AppColors.liveTagMint),
+      (AppColors.liveTagPurple, AppColors.liveTagLavender),
+      (AppColors.coralOrange, AppColors.liveIconBackground),
+    ];
+    return Material(
+      color: AppColors.white,
+      surfaceTintColor: AppColors.transparent,
+      shape: RoundedRectangleBorder(
+        side: const BorderSide(color: AppColors.liveCardBorder),
+        borderRadius: radius,
+      ),
+      child: InkWell(
+        borderRadius: radius,
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: WidgetStatePropertyAll(AppColors.transparent),
+        onTap: () => _openCourseDetail(course.id, course.type),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(11, 11, 11, 0),
+          child: Column(
+            children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final coverWidth =
+                        (constraints.maxWidth - columnGap) * 2 / 5;
+                    final coverHeight = (coverWidth / coverAspectRatio).clamp(
+                      0.0,
+                      constraints.maxHeight,
+                    );
+                    return Align(
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        height: coverHeight,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: AspectRatio(
+                                aspectRatio: coverAspectRatio,
+                                child: InkWell(
+                                  onTap: openLive,
+                                  splashFactory: NoSplash.splashFactory,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Semantics(
+                                    label: '打开直播',
+                                    child: Stack(
+                                      children: [
+                                        Positioned.fill(
+                                          child: Container(
+                                            clipBehavior: Clip.antiAlias,
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  AppColors.liveCoverBackground,
+                                              border: Border.all(
+                                                color:
+                                                    AppColors.liveCoverBorder,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: MDNetImage(
+                                              imageUrl: course.picture,
+                                              fit: BoxFit.contain,
+                                              preserveImageAspectRatio: true,
+                                            ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          right: 6,
+                                          bottom: 6,
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              color: AppColors.theme,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: AppColors.lightSkyBlue,
+                                              ),
+                                            ),
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(3),
+                                              child: Icon(
+                                                Icons.play_arrow_rounded,
+                                                size: 16,
+                                                color: AppColors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: columnGap),
+                            Expanded(
+                              flex: 3,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    course.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AppColors.livePanelTitle,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if (metadata.isNotEmpty) ...[
+                                    const SizedBox(height: 7),
+                                    Text(
+                                      metadata,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.startCaption,
+                                      ),
+                                    ),
+                                  ],
+                                  if (course.tags.isNotEmpty) ...[
+                                    const Spacer(),
+                                    const SizedBox(height: 5),
+                                    SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      child: Row(
+                                        children: [
+                                          for (final (index, tag)
+                                              in course.tags.indexed)
+                                            Padding(
+                                              padding: EdgeInsets.only(
+                                                left: index == 0 ? 0 : 3,
+                                              ),
+                                              child: _liveBadge(
+                                                tag,
+                                                tagColors[index %
+                                                        tagColors.length]
+                                                    .$1,
+                                                tagColors[index %
+                                                        tagColors.length]
+                                                    .$2,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              SizedBox(
+                height: 44,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: course.time.isEmpty
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(
+                                top: 12,
+                                bottom: 16,
+                              ),
+                              child: Align(
+                                alignment: Alignment.center,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Assets.images.mine.zsFnAppointments.svg(
+                                      width: 12,
+                                      height: 12,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        course.time,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: AppColors.startCaption,
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: columnGap),
+                    Expanded(
+                      flex: 3,
+                      child: InkWell(
+                        onTap: openLive,
+                        splashFactory: NoSplash.splashFactory,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 12, bottom: 16),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text.rich(
+                              TextSpan(
+                                text: '进入课堂 ',
+                                children: [
+                                  TextSpan(
+                                    text: '↗',
+                                    style: TextStyle(
+                                      color: AppColors.liveEntryArrow,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              style: TextStyle(
+                                color: AppColors.theme,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          CarouselSlider.builder(
-            itemCount: courses.length,
-            itemBuilder: (context, index, realIndex) {
-              final course = courses[index];
-              return CourseCard(
-                course: course,
-                live: true,
-                onTap: () => _openCourseDetail(course.id, course.type),
-              );
-            },
-            options: CarouselOptions(
-              height: 156,
-              viewportFraction: 1,
-              enableInfiniteScroll: courses.length > 1,
-              onPageChanged: (index, _) => setState(() => _liveIndex = index),
+        ),
+      ),
+    );
+  }
+
+  Widget _liveBadge(String text, Color foreground, Color background) =>
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: background,
+          border: Border.all(color: foreground.withValues(alpha: .22)),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+          child: Text(text, style: TextStyle(color: foreground, fontSize: 10)),
+        ),
+      );
+
+  Widget _buildLiveContent(List<_HomeLiveCourse> courses) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.liveIconBackground,
+                border: Border.all(color: AppColors.liveIconBorder),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Assets.images.home.zsFnLive.svg(width: 20, height: 20),
             ),
+            const SizedBox(width: 6),
+            const Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      '正在直播',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.livePanelTitle,
+                        fontSize: 16,
+                        height: 1.25,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  _LiveWaveform(),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.liveIconBackground,
+                border: Border.all(color: AppColors.liveIconBorder),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 4,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.coralOrange,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.coralOrange.withValues(alpha: .16),
+                          spreadRadius: 1.5,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'LIVE',
+                    style: TextStyle(
+                      color: AppColors.coralOrange,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.3,
+                      height: 1.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        CarouselSlider.builder(
+          itemCount: courses.length,
+          itemBuilder: (context, index, realIndex) {
+            final course = courses[index];
+            return Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: courses.length > 1 ? 6 : 0,
+              ),
+              child: _buildLiveCard(course),
+            );
+          },
+          options: CarouselOptions(
+            height: 140,
+            viewportFraction: 1,
+            enableInfiniteScroll: courses.length > 1,
+            onPageChanged: (index, _) => setState(() => _liveIndex = index),
           ),
-          if (courses.length > 1)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                courses.length,
-                (index) => Container(
-                  width: index == _liveIndex ? 14 : 5,
-                  height: 5,
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 2,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: index == _liveIndex
-                        ? AppColors.theme
-                        : AppColors.paleBlue,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
+        ),
+        if (courses.length > 1)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(
+              courses.length,
+              (index) => Container(
+                width: index == _liveIndex ? 14 : 5,
+                height: 5,
+                margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+                decoration: BoxDecoration(
+                  color: index == _liveIndex
+                      ? AppColors.theme
+                      : AppColors.paleBlue,
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -658,6 +1044,113 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
+class _LiveWaveform extends StatefulWidget {
+  const _LiveWaveform();
+
+  @override
+  State<_LiveWaveform> createState() => _LiveWaveformState();
+}
+
+class _LiveWaveformState extends State<_LiveWaveform>
+    with SingleTickerProviderStateMixin {
+  late final _animation = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 950),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled) {
+      _animation.stop();
+      _animation.value = 0;
+    } else if (!_animation.isAnimating) {
+      _animation.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _animation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 12,
+      child: AnimatedBuilder(
+        animation: _animation,
+        builder: (context, _) => Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 2,
+          children: [
+            for (final (index, height) in const [4.0, 10.0, 7.0, 5.0].indexed)
+              Container(
+                width: 2,
+                height:
+                    height *
+                    (0.8 +
+                        0.2 * math.cos(_animation.value * 2 * math.pi - index)),
+                decoration: BoxDecoration(
+                  color: AppColors.liveWaveform,
+                  borderRadius: BorderRadius.circular(1),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeLiveCourse {
+  _HomeLiveCourse.fromJson(Map<String, dynamic> json)
+    : id = json.mdString('course_id') ?? json.mdStringOr('id'),
+      type = json.mdString('course_type') ?? json.mdStringOr('type'),
+      isPurchased = json.mdInt('is_buyed') == 1,
+      sectionId = json.mdStringOr('zb_section_id'),
+      sectionType = json.mdString('zb_type') ?? json.mdStringOr('type'),
+      picture =
+          json.mdString('img') ??
+          json.mdString('photo') ??
+          json.mdStringOr('picture'),
+      title =
+          json.mdString('name') ??
+          json.mdString('title') ??
+          json.mdStringOr('section_title'),
+      teacher = json.mdStringOr('teacher_name'),
+      hours = json.mdStringOr('keshi'),
+      time = json.mdStringOr('zb_time').trim(),
+      tags = switch (json['label_list'] ?? json['tag'] ?? json['tags']) {
+        List values =>
+          values
+              .map<String>(
+                (value) => switch (value) {
+                  String label => label,
+                  Map() => (value['name'] as Object?).mdToString(),
+                  _ => '',
+                },
+              )
+              .where((tag) => tag.isNotEmpty)
+              .toList(),
+        _ => const [],
+      };
+
+  final String id;
+  final String type;
+  final bool isPurchased;
+  final String sectionId;
+  final String sectionType;
+  final String picture;
+  final String title;
+  final String teacher;
+  final String hours;
+  final String time;
+  final List<String> tags;
+}
+
 class _HomeData {
   _HomeData.fromJson(Map<String, dynamic>? json)
     : banners = _items(
@@ -667,7 +1160,7 @@ class _HomeData {
         json?['rmk'] ?? json?['rq_course'] ?? json?['hotCourses'],
       ).map(CourseCardData.fromJson).toList(),
       liveCourses = _items(json?['live_list'])
-          .map((item) => CourseCardData.fromJson(item, live: true))
+          .map(_HomeLiveCourse.fromJson)
           .toList(),
       news = [
         for (final item in _items(json?['newsList']))
@@ -685,7 +1178,7 @@ class _HomeData {
 
   final List<_HomeBanner> banners;
   final List<CourseCardData> hotCourses;
-  final List<CourseCardData> liveCourses;
+  final List<_HomeLiveCourse> liveCourses;
   final List<(ArticleSummary, String)> news;
 }
 

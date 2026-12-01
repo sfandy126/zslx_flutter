@@ -11,16 +11,10 @@ const courseCardCategories = [
 ];
 
 class CourseCard extends StatelessWidget {
-  const CourseCard({
-    super.key,
-    required this.course,
-    required this.onTap,
-    this.live = false,
-  });
+  const CourseCard({super.key, required this.course, required this.onTap});
 
   final CourseCardData course;
   final VoidCallback onTap;
-  final bool live;
 
   @override
   Widget build(BuildContext context) {
@@ -36,10 +30,9 @@ class CourseCard extends StatelessWidget {
               .where((item) => item.$1 == course.type)
               .map((item) => item.$2)
               .firstOrNull;
+
     final content = Row(
-      crossAxisAlignment: live
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Flexible(
           flex: 2,
@@ -84,13 +77,6 @@ class CourseCard extends StatelessWidget {
                     ),
                 ],
               ),
-              if (live && course.time.isNotEmpty)
-                Text(
-                  course.time,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.content, fontSize: 11),
-                ),
             ],
           ),
         ),
@@ -157,60 +143,51 @@ class CourseCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: AppColors.content, fontSize: 10),
                 ),
-              if (!live) const Spacer(),
+              const Spacer(),
               const SizedBox(height: 6),
-              if (live)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    '进入课堂 ↗',
-                    style: TextStyle(color: AppColors.theme),
-                  ),
-                )
-              else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: 6,
-                        children: [
-                          Text(
-                            course.money.mdToPrice(),
-                            style: TextStyle(
-                              color: AppColors.price,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          if (course.oldMoney.mdToOldPrice().isNotEmpty)
-                            Text(
-                              course.oldMoney.mdToOldPrice(),
-                              style: TextStyle(
-                                color: AppColors.content,
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (course.look.isNotEmpty) ...[
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          '${course.look}人浏览',
-                          textAlign: TextAlign.right,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      children: [
+                        Text(
+                          course.money.mdToPrice(),
                           style: TextStyle(
-                            color: AppColors.content,
-                            fontSize: 11,
+                            color: AppColors.price,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
+                        if (course.oldMoney.mdToOldPrice().isNotEmpty)
+                          Text(
+                            course.oldMoney.mdToOldPrice(),
+                            style: TextStyle(
+                              color: AppColors.content,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (course.look.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '${course.look}人浏览',
+                        textAlign: TextAlign.right,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.content,
+                          fontSize: 11,
+                        ),
                       ),
-                    ],
+                    ),
                   ],
-                ),
+                ],
+              ),
             ],
           ),
         ),
@@ -227,10 +204,8 @@ class CourseCard extends StatelessWidget {
         splashFactory: NoSplash.splashFactory,
         onTap: onTap,
         child: Padding(
-          padding: live
-              ? const EdgeInsets.all(10)
-              : const EdgeInsets.fromLTRB(10, 10, 12, 10),
-          child: live ? content : IntrinsicHeight(child: content),
+          padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+          child: IntrinsicHeight(child: content),
         ),
       ),
     );
@@ -249,17 +224,14 @@ class CourseCardData {
     this.oldMoney = '',
     this.teacher = '',
     this.hours = '',
-    this.time = '',
     this.tags = const [],
     this.isLive = false,
   });
 
-  CourseCardData.fromJson(Map<String, Object?> json, {bool live = false})
+  CourseCardData.fromJson(Map<String, Object?> json)
     : isLive = false,
-      id = (live ? json.mdString('course_id') : null) ?? json.mdStringOr('id'),
-      type =
-          (live ? json.mdString('course_type') : null) ??
-          json.mdStringOr('type'),
+      id = json.mdStringOr('id'),
+      type = json.mdStringOr('type'),
       picture =
           json.mdString('img') ??
           json.mdString('photo') ??
@@ -271,10 +243,6 @@ class CourseCardData {
       oldMoney = json.mdStringOr('old_money'),
       teacher = json.mdStringOr('teacher_name'),
       hours = json.mdStringOr('keshi'),
-      time = [
-        json.mdString('start_time_text') ?? json.mdStringOr('start'),
-        json.mdString('end_time_text') ?? json.mdStringOr('end'),
-      ].where((value) => value.isNotEmpty).join('–'),
       tags = switch (json['label_list'] ?? json['tag']) {
         List values =>
           values.whereType<String>().where((tag) => tag.isNotEmpty).toList(),
@@ -291,7 +259,6 @@ class CourseCardData {
   final String oldMoney;
   final String teacher;
   final String hours;
-  final String time;
   final List<String> tags;
   final bool isLive;
 }
