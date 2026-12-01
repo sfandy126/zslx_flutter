@@ -185,9 +185,15 @@ class _MDVideoPlayerState extends State<MDVideoPlayer> {
         startAt: widget.startAt,
         looping: widget.looping,
         aspectRatio: widget.aspectRatio,
-        fit: BoxFit.contain,
+        fit: BoxFit.cover,
         placeholder: widget.placeholder,
         autoDispose: false,
+        routePageBuilder: (context, animation, secondaryAnimation, player) =>
+            Scaffold(
+              resizeToAvoidBottomInset: false,
+              backgroundColor: AppColors.black,
+              body: Center(child: _withPlaybackGestures(player)),
+            ),
         useRootNavigator: true,
         handleLifecycle: false,
         // 全屏时横屏，退出全屏（含全屏中直接返回）后恢复为 App 全局方向
@@ -198,6 +204,7 @@ class _MDVideoPlayerState extends State<MDVideoPlayer> {
         deviceOrientationsAfterFullScreen: AppOrientation.orientations,
         translations: _chineseTranslations(),
         controlsConfiguration: BetterPlayerControlsConfiguration(
+          playerTheme: BetterPlayerTheme.material, // fix：v2.0.1 iOS 双击屏幕播放进度被重置了，从0开始播放了，进度条也无法拖动，改成跟android一样的交互
           enableOverflowMenu: true,
           enablePlaybackSpeed: false,
           enableSubtitles: false, // 是否显示字幕
@@ -293,8 +300,33 @@ class _MDVideoPlayerState extends State<MDVideoPlayer> {
     return [chinese, englishKeyed];
   }
 
+  Future<void> _togglePlayback() async {
+    final controller = _controller;
+    final value = controller.videoPlayerController?.value;
+    if (value == null || !value.initialized || value.hasError) return;
+    if (value.isPlaying) {
+      await controller.pause();
+    } else {
+      final duration = value.duration;
+      if (duration != null &&
+          duration > Duration.zero &&
+          value.position >= duration) {
+        await controller.seekTo(Duration.zero);
+      }
+      if (mounted && controller == _controller) await controller.play();
+    }
+  }
+
+  Widget _withPlaybackGestures(Widget player) =>
+      BetterPlayerMultipleGestureDetector(
+        onDoubleTap: () => _playerZone.run(() => unawaited(_togglePlayback())),
+        child: player,
+      );
+
   @override
   Widget build(BuildContext context) {
-    return BetterPlayer(key: _playerKey, controller: _controller);
+    return _withPlaybackGestures(
+      BetterPlayer(key: _playerKey, controller: _controller),
+    );
   }
 }
