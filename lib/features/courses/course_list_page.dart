@@ -4,6 +4,7 @@ import 'package:zslx_flutter/widgets/refresh_list_view.dart';
 import '../../router/app_router.dart';
 import '../../utils/utils.dart';
 import '../../widgets/page_background.dart';
+import 'course_card.dart';
 
 class CourseListPage extends StatelessWidget {
   const CourseListPage({
@@ -199,39 +200,28 @@ class _CoursePagedListState extends State<_CoursePagedList>
       ),
       itemBuilder: (_, item, _) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: CompactCourseCard(course: item, onTap: () => widget.onTap(item)),
+        child: CourseCard(course: item, onTap: () => widget.onTap(item)),
       ),
       emptyText: '暂无课程',
     );
   }
 }
 
-class CourseItem {
+class CourseItem extends CourseCardData {
   const CourseItem({
-    this.id = '',
-    this.type = '',
-    this.title = '',
-    this.subtitle = '',
-    this.picture = '',
-    this.money = '',
-    this.look = '',
-    this.tags = const [],
-    this.hours = '',
-    this.teacher = '',
-    this.isLive = false,
+    super.id,
+    super.type,
+    super.title,
+    super.subtitle,
+    super.picture,
+    super.money,
+    super.oldMoney,
+    super.look,
+    super.tags,
+    super.hours,
+    super.teacher,
+    super.isLive,
   });
-
-  final String id;
-  final String type;
-  final String title;
-  final String subtitle;
-  final String picture;
-  final String money;
-  final String look;
-  final List<String> tags;
-  final String hours;
-  final String teacher;
-  final bool isLive;
 
   factory CourseItem.fromJson(Map<String, Object?> json) {
     final tags = json['tags'];
@@ -242,6 +232,7 @@ class CourseItem {
       subtitle: json['sub_title'].mdToString(),
       picture: json['photo'].mdToString(),
       money: json['money'].mdToString(),
+      oldMoney: json['old_money'].mdToString(),
       look: json['view'].mdToString(),
       tags: tags is List
           ? tags

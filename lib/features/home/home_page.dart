@@ -8,6 +8,7 @@ import '../../utils/utils.dart';
 import '../../widgets/page_background.dart';
 import '../../widgets/refresh_list_view.dart';
 import '../article/article_card.dart';
+import '../courses/course_card.dart';
 import 'home_alert.dart';
 
 class HomePage extends StatefulWidget {
@@ -234,7 +235,7 @@ class _HomePageState extends State<HomePage> {
               _openCourseDetail(banner.jumpId, banner.jumpType);
             } else if (banner.url.isNotEmpty) {
               _openWeb(banner.url);
-            }else if (banner.jumpType == 'article') {
+            } else if (banner.jumpType == 'article') {
               AppRouter.pushNamed<void>(
                 context,
                 RouterNames.articleDetail,
@@ -281,7 +282,10 @@ class _HomePageState extends State<HomePage> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Row(
               children: [
-                for (final (type, title) in [('', '全部'), ..._categories])
+                for (final (type, title) in [
+                  ('', '全部'),
+                  ...courseCardCategories,
+                ])
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
@@ -318,9 +322,12 @@ class _HomePageState extends State<HomePage> {
           )
         else
           ...hotCourses.map(
-            (course) => _CourseCard(
-              course: course,
-              onTap: () => _openCourseDetail(course.id, course.type),
+            (course) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: CourseCard(
+                course: course,
+                onTap: () => _openCourseDetail(course.id, course.type),
+              ),
             ),
           ),
         if (data.news.isNotEmpty) ...[
@@ -356,7 +363,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildLive(List<_HomeCourse> courses) {
+  Widget _buildLive(List<CourseCardData> courses) {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
@@ -395,7 +402,7 @@ class _HomePageState extends State<HomePage> {
             itemCount: courses.length,
             itemBuilder: (context, index, realIndex) {
               final course = courses[index];
-              return _CourseCard(
+              return CourseCard(
                 course: course,
                 live: true,
                 onTap: () => _openCourseDetail(course.id, course.type),
@@ -539,14 +546,6 @@ class _HomeBannerCarouselState extends State<_HomeBannerCarousel> {
   }
 }
 
-const _categories = [
-  ('gk', '公开课'),
-  ('bs', '笔试课'),
-  ('ms', '面试课'),
-  ('ydy', '一对一'),
-  ('zx', '微课堂'),
-];
-
 class _CategorySection extends StatelessWidget {
   const _CategorySection({required this.onTap});
 
@@ -571,7 +570,7 @@ class _CategorySection extends StatelessWidget {
       ),
       child: Row(
         children: [
-          for (final (type, title) in _categories)
+          for (final (type, title) in courseCardCategories)
             Expanded(
               child: InkWell(
                 splashFactory: NoSplash.splashFactory,
@@ -659,233 +658,6 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _CourseCard extends StatelessWidget {
-  const _CourseCard({
-    required this.course,
-    required this.onTap,
-    this.live = false,
-  });
-
-  final _HomeCourse course;
-  final VoidCallback onTap;
-  final bool live;
-
-  @override
-  Widget build(BuildContext context) {
-    final metadata = [
-      if (course.hours.isNotEmpty) '共 ${course.hours} 课时',
-      if (course.teacher.isNotEmpty) course.teacher,
-      if (course.subtitle.isNotEmpty) course.subtitle,
-    ].join(' · ');
-    final radius = BorderRadius.circular(14);
-    final category = _categories
-        .where((item) => item.$1 == course.type)
-        .map((item) => item.$2)
-        .firstOrNull;
-    final content = Row(
-      crossAxisAlignment: live
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.stretch,
-      children: [
-        Flexible(
-          flex: 2,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Stack(
-                alignment: Alignment.bottomLeft,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 96),
-                      child: AspectRatio(
-                        aspectRatio: 1.6,
-                        child: MDNetImage(imageUrl: course.picture),
-                      ),
-                    ),
-                  ),
-                  if (category != null)
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColors.courseTag,
-                        borderRadius: const BorderRadius.only(
-                          topRight: Radius.circular(6),
-                          bottomLeft: Radius.circular(8),
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        child: Text(
-                          category,
-                          style: TextStyle(
-                            color: AppColors.white,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              if (live && course.time.isNotEmpty)
-                Text(
-                  course.time,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.content, fontSize: 11),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          flex: 3,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                course.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.title,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              if (course.tags.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final (index, tag) in course.tags.indexed)
-                          Padding(
-                            padding: EdgeInsets.only(left: index == 0 ? 0 : 4),
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: index.isEven
-                                    ? AppColors.paleOrange
-                                    : AppColors.lightTheme,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 1,
-                                ),
-                                child: Text(
-                                  tag,
-                                  style: TextStyle(
-                                    color: index.isEven
-                                        ? AppColors.warningTitle
-                                        : AppColors.theme,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (metadata.isNotEmpty)
-                Text(
-                  metadata,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.content, fontSize: 10),
-                ),
-              if (!live) const Spacer(),
-              const SizedBox(height: 6),
-              if (live)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    '进入课堂 ↗',
-                    style: TextStyle(color: AppColors.theme),
-                  ),
-                )
-              else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: 6,
-                        children: [
-                          Text(
-                            course.money.mdToPrice(),
-                            style: TextStyle(
-                              color: AppColors.price,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          if (course.oldMoney.mdToOldPrice().isNotEmpty)
-                            Text(
-                              course.oldMoney.mdToOldPrice(),
-                              style: TextStyle(
-                                color: AppColors.content,
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (course.look.isNotEmpty) ...[
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          '${course.look}人浏览',
-                          textAlign: TextAlign.right,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.content,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-    return Container(
-      margin: live ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      child: Material(
-        color: AppColors.white,
-        shape: RoundedRectangleBorder(
-          side: const BorderSide(color: AppColors.paleBlue),
-          borderRadius: radius,
-        ),
-        child: InkWell(
-          borderRadius: radius,
-          splashFactory: NoSplash.splashFactory,
-          onTap: onTap,
-          child: Padding(
-            padding: live
-                ? const EdgeInsets.all(10)
-                : const EdgeInsets.fromLTRB(10, 10, 12, 10),
-            child: live ? content : IntrinsicHeight(child: content),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _HomeData {
   _HomeData.fromJson(Map<String, dynamic>? json)
     : banners = _items(
@@ -893,9 +665,9 @@ class _HomeData {
       ).map(_HomeBanner.fromJson).toList(),
       hotCourses = _items(
         json?['rmk'] ?? json?['rq_course'] ?? json?['hotCourses'],
-      ).map(_HomeCourse.fromJson).toList(),
+      ).map(CourseCardData.fromJson).toList(),
       liveCourses = _items(json?['live_list'])
-          .map((item) => _HomeCourse.fromJson(item, live: true))
+          .map((item) => CourseCardData.fromJson(item, live: true))
           .toList(),
       news = [
         for (final item in _items(json?['newsList']))
@@ -912,8 +684,8 @@ class _HomeData {
       ];
 
   final List<_HomeBanner> banners;
-  final List<_HomeCourse> hotCourses;
-  final List<_HomeCourse> liveCourses;
+  final List<CourseCardData> hotCourses;
+  final List<CourseCardData> liveCourses;
   final List<(ArticleSummary, String)> news;
 }
 
@@ -930,47 +702,6 @@ class _HomeBanner {
   final String jumpId;
   final String url;
   final String special;
-}
-
-class _HomeCourse {
-  _HomeCourse.fromJson(Map<String, dynamic> json, {bool live = false})
-    : id = (live ? json.mdString('course_id') : null) ?? json.mdStringOr('id'),
-      type =
-          (live ? json.mdString('course_type') : null) ??
-          json.mdStringOr('type'),
-      picture =
-          json.mdString('img') ??
-          json.mdString('photo') ??
-          json.mdStringOr('picture'),
-      title = json.mdString('name') ?? json.mdStringOr('title'),
-      subtitle = json.mdString('sub_title') ?? json.mdStringOr('subtitle'),
-      look = json.mdString('view') ?? json.mdStringOr('look'),
-      money = json.mdStringOr('money'),
-      oldMoney = json.mdStringOr('old_money'),
-      teacher = json.mdStringOr('teacher_name'),
-      hours = json.mdStringOr('keshi'),
-      time = [
-        json.mdString('start_time_text') ?? json.mdStringOr('start'),
-        json.mdString('end_time_text') ?? json.mdStringOr('end'),
-      ].where((value) => value.isNotEmpty).join('–'),
-      tags = switch (json['label_list'] ?? json['tag']) {
-        List values =>
-          values.whereType<String>().where((tag) => tag.isNotEmpty).toList(),
-        _ => const [],
-      };
-
-  final String id;
-  final String type;
-  final String picture;
-  final String title;
-  final String subtitle;
-  final String look;
-  final String money;
-  final String oldMoney;
-  final String teacher;
-  final String hours;
-  final String time;
-  final List<String> tags;
 }
 
 Iterable<Map<String, dynamic>> _items(Object? container) {

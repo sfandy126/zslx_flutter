@@ -8,6 +8,7 @@ import '../../utils/utils.dart';
 import '../../widgets/page_background.dart';
 import '../../widgets/refresh_list_view.dart';
 import '../article/article_card.dart';
+import '../courses/course_card.dart';
 
 /// 我的收藏
 class FavoritesPage extends StatefulWidget {
@@ -203,9 +204,9 @@ class _FavoritesPageState extends State<FavoritesPage> {
       emptyText: '暂无收藏',
       failedText: '收藏加载失败，请重试',
       onLogin: _openLogin,
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       itemBuilder: (_, course, _) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        padding: const EdgeInsets.only(bottom: 10),
         child: _FavoriteTile(
           course: course,
           onTap: () => _open(course),
@@ -252,50 +253,21 @@ class _FavoritesPageState extends State<FavoritesPage> {
   }
 }
 
-class _FavoriteCourse {
-  const _FavoriteCourse({
-    this.id = '',
-    this.type = '',
-    this.name = '',
-    this.picture = '',
-    this.money = '',
-    this.scan = '',
-    this.isHide = 0,
-    this.open = 0,
-  });
+class _FavoriteCourse extends CourseCardData {
+  _FavoriteCourse.fromJson(Map<String, Object?> json)
+    : isAvailable =
+          json['is_hide'].mdToInt() != 1 && json['open'].mdToInt() == 1,
+      super.fromJson({
+        ...json,
+        'id': (json['course_id'] ?? json['id']).mdToString(),
+        'type': json['type'].mdToString(),
+        'name': (json['title'] ?? json['name']).mdToString(),
+        'img': (json['photo'] ?? json['picture'] ?? json['img']).mdToString(),
+        'view': (json['view'] ?? json['scan'] ?? json['look']).mdToString(),
+        'money': json['money'].mdToString(),
+      });
 
-  final String id;
-  final String type;
-  final String name;
-  final String picture;
-  final String money;
-  final String scan;
-  final int isHide;
-  final int open;
-
-  /// 未隐藏且已上线的课程才可进入详情
-  bool get isAvailable => isHide != 1 && open == 1;
-
-  factory _FavoriteCourse.fromJson(Map<String, Object?> json) {
-    String pick(List<String> keys) {
-      for (final key in keys) {
-        final value = json[key];
-        if (value != null) return value.mdToString();
-      }
-      return '';
-    }
-
-    return _FavoriteCourse(
-      id: pick(['course_id', 'id']),
-      type: json['type'].mdToString(),
-      name: pick(['title', 'name']),
-      picture: pick(['photo', 'picture']),
-      money: json['money'].mdToString(),
-      scan: pick(['view', 'scan']),
-      isHide: json['is_hide'].mdToInt(),
-      open: json['open'].mdToInt(),
-    );
-  }
+  final bool isAvailable;
 }
 
 class _FavoriteTile extends StatelessWidget {
@@ -311,14 +283,11 @@ class _FavoriteTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const coverWidth = 140.0;
-    const coverHeight = coverWidth * 0.65;
-    final hasScan = course.scan.isNotEmpty;
-    final radius = BorderRadius.circular(12);
+    final radius = BorderRadius.circular(14);
     return ClipRRect(
       borderRadius: radius,
       child: Slidable(
-        key: ValueKey(course.id),
+        key: ValueKey((course.type, course.id)),
         endActionPane: ActionPane(
           motion: const DrawerMotion(),
           extentRatio: 0.22,
@@ -331,86 +300,7 @@ class _FavoriteTile extends StatelessWidget {
             ),
           ],
         ),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Container(
-            color: AppColors.white,
-            padding: const EdgeInsets.all(16),
-            child: SizedBox(
-              height: coverHeight,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  MDNetImage(
-                    imageUrl: course.picture,
-                    width: coverWidth,
-                    height: coverHeight,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          course.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.title,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const Spacer(),
-                        Row(
-                          children: [
-                            if (hasScan) ...[
-                              SvgPicture.asset(
-                                'assets/images/public/scan.svg',
-                                width: 12,
-                                height: 12,
-                              ),
-                              const SizedBox(width: 2),
-                              Text(
-                                '${course.scan}人',
-                                maxLines: 1,
-                                style: TextStyle(
-                                  color: AppColors.content,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                            ],
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerRight,
-                                  child: Text(
-                                    course.money.mdToPrice(),
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      color: AppColors.price,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        child: CourseCard(course: course, onTap: onTap),
       ),
     );
   }
