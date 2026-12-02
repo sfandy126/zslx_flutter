@@ -10,6 +10,7 @@
 //   dart run tool/build.dart android [渠道...]        Android 打包，不传渠道则打全部渠道
 //   dart run tool/build.dart ios                      iOS（AppStore）打包 ipa
 //   dart run tool/build.dart all                      Android 全渠道 + iOS
+//   dart run tool/build.dart ios --export-method ad-hoc  iOS ad-hoc 打包 ipa
 //   Android 打包默认只生成 release APK，build.gradle.kts 已开启 R8代码混淆，脚本中--obfuscate混淆 Dart 代码；
 //          --split-debug-info=build/symbols 将对应的符号信息保存到指定目录，以便日后用 flutter symbolize 还原崩溃堆栈。
 //
