@@ -5,6 +5,7 @@
     // Android 必须带 --flavor（渠道见 flavorizr.yaml）；iOS 固定 AppStore，不带 --flavor
     "version": "0.2.0",
     "configurations": [
+        
         {
             "name": "Android (companywebsite)",
             "request": "launch",
