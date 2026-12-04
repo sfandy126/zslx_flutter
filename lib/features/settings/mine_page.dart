@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:provider/provider.dart';
@@ -342,13 +343,15 @@ class _MinePageState extends State<MinePage> {
                         borderRadius: BorderRadius.circular(22),
                         child: Column(
                           children: [
-                            _entry(
-                              '我的钱包',
-                              'wallet',
-                              _openWallet,
-                              grouped: true,
-                            ),
-                            _toolDivider(),
+                            if (Platform.isIOS) ...[
+                              _entry(
+                                '钱包',
+                                'wallet',
+                                _openWallet,
+                                grouped: true,
+                              ),
+                              _toolDivider(),
+                            ],
                             _entry(
                               '在线客服',
                               'support',
@@ -560,10 +563,7 @@ class _MinePageState extends State<MinePage> {
     AppRouter.pushNamed<void>(
       context,
       RouterNames.web,
-      extra: {
-        'title': '在线客服',
-        'url': MDEnv.current.onlineServiceUrl,
-      },
+      extra: {'title': '在线客服', 'url': MDEnv.current.onlineServiceUrl},
     );
   }
 }
