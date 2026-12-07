@@ -17,27 +17,29 @@ class MDPageBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        gradient: RadialGradient(
-          center: _blueCenter,
-          radius: 1,
-          transform: const _PageBackgroundEllipse(_blueCenter, .65, .59),
-          colors: [_blueColor, _blueColor.withValues(alpha: 0)],
-        ),
-      ),
+    return ColoredBox(
+      color: backgroundColor,
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(
-            center: _warmCenter,
+            center: _blueCenter,
             radius: 1,
-            transform: const _PageBackgroundEllipse(_warmCenter, .52, .38),
-            stops: const [.12, 1],
-            colors: [_warmColor, _warmColor.withValues(alpha: 0)],
+            transform: const _PageBackgroundEllipse(_blueCenter, .65, .59),
+            colors: [_blueColor, _blueColor.withValues(alpha: 0)],
           ),
         ),
-        child: child,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: _warmCenter,
+              radius: 1,
+              transform: const _PageBackgroundEllipse(_warmCenter, .52, .38),
+              stops: const [.12, 1],
+              colors: [_warmColor, _warmColor.withValues(alpha: 0)],
+            ),
+          ),
+          child: child,
+        ),
       ),
     );
   }

@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../router/app_router.dart';
+import '../cache/cache_data.dart';
+import 'course_cache_page.dart';
 import '../../services/bjy_server.dart';
 import '../../services/history/history_server.dart';
 import '../../utils/utils.dart';
@@ -403,6 +405,64 @@ new ResizeObserver(reportHeight).observe(document.documentElement);
     }
   }
 
+  void _openCourseCache() {
+    final detail = _detail;
+    if (detail == null) return;
+    if (detail.info.buyed != 1) {
+      MDTotast.error('购买才可以下载～');
+      return;
+    }
+    AppRouter.pushNamed<void>(
+      context,
+      RouterNames.courseCache,
+      extra: CourseCacheArguments(
+        courseId: detail.info.id,
+        courseType: detail.info.type,
+        title: detail.info.title,
+        cover: detail.info.picture,
+        zbcaches: _cacheDataList(
+          detail.zbcaches,
+          CacheType.playback,
+          detail.info,
+        ).toList(),
+        lbcaches: _cacheDataList(
+          detail.lbcaches,
+          CacheType.video,
+          detail.info,
+        ).toList(),
+      ),
+    );
+  }
+
+  Iterable<CacheData> _cacheDataList(
+    List<_CourseNode> nodes,
+    CacheType cacheType,
+    _CourseInfo info, {
+    _CourseNode? chapter,
+  }) sync* {
+    for (final node in nodes) {
+      if (node.children.isNotEmpty) {
+        yield* _cacheDataList(node.children, cacheType, info, chapter: node);
+      } else {
+        yield CacheData(
+          cacheType: cacheType,
+          userId: MDUser.defualt.uid,
+          courseId: node.realId,
+          courseType: node.realType,
+          courseName: info.title,
+          cover: info.picture,
+          chaptId: chapter?.id,
+          chaptName: chapter?.title,
+          id: node.id,
+          type: node.realType,
+          name: node.title,
+          url: node.videoLink,
+          historyCheck: node.historyCheck,
+        );
+      }
+    }
+  }
+
   void _openCourseFiles() {
     if (!MDUser.defualt.islogined) {
       AppRouter.pushNamed<void>(context, RouterNames.login);
@@ -597,13 +657,11 @@ new ResizeObserver(reportHeight).observe(document.documentElement);
                         IconButton(
                           tooltip: _isFavorite ? '取消收藏' : '收藏课程',
                           onPressed: _toggleFavorite,
-                          icon: (_isFavorite
-                                  ? Assets.images.public.zsfavorited
-                                  : Assets.images.public.zsfavorite)
-                              .svg(
-                            width: 22,
-                            height: 22,
-                          ),
+                          icon:
+                              (_isFavorite
+                                      ? Assets.images.public.zsfavorited
+                                      : Assets.images.public.zsfavorite)
+                                  .svg(width: 22, height: 22),
                         ),
                       const SizedBox(width: 4),
                     ],
@@ -709,6 +767,25 @@ new ResizeObserver(reportHeight).observe(document.documentElement);
                       ),
                     ],
                     const Spacer(),
+                    TextButton.icon(
+                      onPressed: _openCourseCache,
+                      icon: Icon(
+                        Icons.download_outlined,
+                        color: AppColors.theme,
+                        size: 16,
+                      ),
+                      label: Text(
+                        '视频缓存',
+                        style: TextStyle(color: AppColors.theme, fontSize: 12),
+                      ),
+                      style: TextButton.styleFrom(
+                        splashFactory: NoSplash.splashFactory,
+                        backgroundColor: AppColors.lightTheme,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     if (info.hasFiles)
                       TextButton.icon(
                         onPressed: _openCourseFiles,
@@ -1605,6 +1682,8 @@ class _CourseDetail {
     required this.lives,
     required this.recordings,
     required this.bindLives,
+    required this.zbcaches,
+    required this.lbcaches,
   });
 
   final _CourseInfo info;
@@ -1612,6 +1691,8 @@ class _CourseDetail {
   final List<_CourseNode> lives;
   final List<_CourseNode> recordings;
   final List<_CourseNode> bindLives;
+  final List<_CourseNode> zbcaches;
+  final List<_CourseNode> lbcaches;
 
   List<_DirectoryTab> get directoryTabs => [
     const _DirectoryTab(_DirectoryType.live, '直播'),
@@ -1639,6 +1720,8 @@ class _CourseDetail {
       lives: _nodeList(json['zhibo'], info: info),
       recordings: _nodeList(json['lubo'], info: info),
       bindLives: _nodeList(lessonList['list'], info: info),
+      zbcaches: _nodeList(json['zbcaches'] ?? json['zhibo_cache'], info: info),
+      lbcaches: _nodeList(json['lbcaches'] ?? json['lubo'], info: info),
     );
   }
 }

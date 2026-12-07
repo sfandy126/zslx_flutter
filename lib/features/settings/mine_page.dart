@@ -338,6 +338,35 @@ class _MinePageState extends State<MinePage> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 24),
+                      Text(
+                        '视频缓存',
+                        style: TextStyle(
+                          color: AppColors.bigTitle,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _entry(
+                              '直播缓存',
+                              'cache_playback',
+                              () => _openCache('playback'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _entry(
+                              '录播缓存',
+                              'cache_video',
+                              () => _openCache('video'),
+                            ),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 16),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(22),
@@ -519,8 +548,8 @@ class _MinePageState extends State<MinePage> {
   );
 
   Color _toolBackground(String icon) => switch (icon) {
-    'history' => _MineColors.toolBlue,
-    'materials' || 'support' => _MineColors.toolTeal,
+    'history' || 'cache_playback' => _MineColors.toolBlue,
+    'materials' || 'support' || 'cache_video' => _MineColors.toolTeal,
     'reservation' || 'feedback' || 'wallet' => _MineColors.toolPeach,
     _ => _MineColors.toolPurple,
   };
@@ -537,6 +566,18 @@ class _MinePageState extends State<MinePage> {
         }
       });
     }
+  }
+
+  void _openCache(String type) {
+    if (!_viewModel.isLoggedIn) {
+      _handleHeaderTap();
+      return;
+    }
+    AppRouter.pushNamed<void>(
+      context,
+      RouterNames.cacheSets,
+      queryParameters: {'type': type},
+    );
   }
 
   void _openOrders() {

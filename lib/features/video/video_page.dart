@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:better_player_plus/better_player_plus.dart';
 import 'package:flutter/material.dart';
@@ -223,7 +224,8 @@ class _VideoPageState extends State<VideoPage> with WidgetsBindingObserver {
         uri != null &&
         (uri.scheme == 'http' || uri.scheme == 'https') &&
         uri.host.isNotEmpty;
-    if (!isValidUrl) {
+    final isLocal = source.startsWith('/') && File(source).existsSync();
+    if (!isValidUrl && !isLocal) {
       return Center(
         child: Text('视频地址无效', style: TextStyle(color: AppColors.white)),
       );
@@ -263,6 +265,15 @@ class _VideoPageState extends State<VideoPage> with WidgetsBindingObserver {
             ),
           ],
         ),
+      );
+    }
+    if (isLocal) {
+      return MDVideoPlayer.file(
+        source,
+        key: ValueKey(_playerSeed),
+        autoPlay: true,
+        startAt: _startSeconds > 0 ? Duration(seconds: _startSeconds) : null,
+        onEvent: _onPlayerEvent,
       );
     }
     return MDVideoPlayer.network(

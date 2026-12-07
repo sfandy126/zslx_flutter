@@ -1,3 +1,8 @@
+import '../features/cache/cache_data.dart';
+import '../features/cache/cache_sets_page.dart';
+import '../features/cache/cache_end_page.dart';
+import '../features/cache/cache_state_page.dart';
+
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
@@ -8,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import '../features/article/article_detail_page.dart';
 import '../features/article/article_filters_page.dart';
 import '../features/courses/course_detail_page.dart';
+import '../features/courses/course_cache_page.dart';
 import '../features/courses/course_files_page.dart';
 import '../features/courses/course_filesets_page.dart';
 import '../features/courses/course_folder_page.dart';
@@ -59,6 +65,10 @@ enum RouterNames {
   courseList,
   courseSearch,
   courseDetail,
+  cacheSets,
+  cacheEnd,
+  cacheState,
+  courseCache,
   courseFolder,
   courseFiles,
   courseFilesets,
@@ -240,6 +250,54 @@ class AppRouter {
             type: state.uri.queryParameters['type'] ?? '',
             orderId: state.uri.queryParameters['orderId'] ?? '',
           ),
+        ),
+      ),
+      GoRoute(
+        path: '/cache-sets',
+        name: RouterNames.cacheSets.routeName,
+        pageBuilder: (context, state) => _platformPage(
+          key: state.pageKey,
+          child: CacheSetsPage(
+            type: state.uri.queryParameters['type'] == 'playback'
+                ? CacheType.playback
+                : CacheType.video,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/cache-end',
+        name: RouterNames.cacheEnd.routeName,
+        pageBuilder: (context, state) => _platformPage(
+          key: state.pageKey,
+          child: CacheEndPage(
+            type: state.uri.queryParameters['type'] == 'playback'
+                ? CacheType.playback
+                : CacheType.video,
+            courseId: state.uri.queryParameters['courseId'] ?? '',
+            courseType: state.uri.queryParameters['courseType'] ?? '',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/cache-state',
+        name: RouterNames.cacheState.routeName,
+        pageBuilder: (context, state) => _platformPage(
+          key: state.pageKey,
+          child: CacheStatePage(
+            type: state.uri.queryParameters['type'] == 'playback'
+                ? CacheType.playback
+                : CacheType.video,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/course-cache',
+        name: RouterNames.courseCache.routeName,
+        pageBuilder: (context, state) => _platformPage(
+          key: state.pageKey,
+          child: state.extra is CourseCacheArguments
+              ? CourseCachePage(arguments: state.extra as CourseCacheArguments)
+              : const NotFoundPage(),
         ),
       ),
       GoRoute(
@@ -493,9 +551,7 @@ class AppRouter {
                   extra['url']?.toString() ??
                   state.uri.queryParameters['url'] ??
                   '',
-              title:
-                  extra['title']?.toString() ??
-                  '',
+              title: extra['title']?.toString() ?? '',
               type: typeName == 'html' ? WebType.html : WebType.url,
               disableFd: state.uri.queryParameters['disableFd'] == 'true',
               shareType: WebShareType.values

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bjy_liveui_flutter/bjy_liveui_flutter.dart';
 import 'package:bjy_playbackui_flutter/bjy_playbackui_flutter.dart';
 
@@ -10,6 +12,7 @@ class BjyServer {
   static final BJYPlaybackUIFlutter _playbackSdk = BJYPlaybackUIFlutter();
   static final RoomListener _roomListener = _BjyRoomListener();
   static bool _initialized = false;
+  static final Map<String, Completer<String>> _downloads = {};
 
   static void initialize() {
     final domain = MDEnv.bjyAppId;
@@ -113,6 +116,83 @@ class BjyServer {
       return false;
     }
     return true;
+  }
+
+  static Future<String> downloadPlayback({
+    required Map<String, dynamic> params,
+    required void Function(double) onProgress,
+    Future<void> Function(String)? onReady,
+    void Function(int, int)? onBytes,
+  }) async {
+    _ensureInitialized();
+    final result = await MDPost.sendApiSession(cmd: .playback, params: params);
+    if (!result.isSuccess) throw StateError(result.msg ?? '回放加载失败');
+    final playback = BjyPlayback.fromJson(_mapFrom(result.data?['hf_data']));
+    if (playback.room.isEmpty || playback.token.isEmpty) {
+      throw StateError('回放信息无效');
+    }
+    final completer = Completer<String>();
+    await onReady?.call(playback.room);
+    _downloads[playback.room] = completer;
+    _playbackSdk.downloadPlayback(
+      playback.room,
+      '0',
+      playback.token,
+      (downloaded, total) {
+        onBytes?.call(downloaded, total);
+        if (total > 0) onProgress(downloaded / total);
+      },
+      (state, message) {
+        if (completer.isCompleted) return;
+        if (state == BJYDownloadTaskState.Completed) {
+          completer.complete(playback.room);
+        }
+        if (state == BJYDownloadTaskState.Error) {
+          completer.completeError(StateError(message));
+        }
+      },
+    );
+    try {
+      return await completer.future;
+    } finally {
+      if (_downloads[playback.room] == completer) {
+        _downloads.remove(playback.room);
+      }
+    }
+  }
+
+  static void pausePlaybackDownload(String room) {
+    _ensureInitialized();
+    _playbackSdk.pauseDownloadWithRoomIDAndSessionID(room, '0');
+  }
+
+  static void detachPlaybackDownload(String room) {
+    final completion = _downloads.remove(room);
+    if (completion != null && !completion.isCompleted) {
+      completion.completeError(StateError('下载已暂停'));
+    }
+  }
+
+  static void resumePlaybackDownload(String room) {
+    _ensureInitialized();
+    _playbackSdk.startDownloadWithRoomIDAndSessionID(room, '0');
+  }
+
+  static void deletePlaybackDownload(String room) {
+    _ensureInitialized();
+    _playbackSdk.cancelDownloadWithRoomIDAndSessionID(room, '0');
+    final completion = _downloads.remove(room);
+    if (completion != null && !completion.isCompleted) {
+      completion.completeError(StateError('下载已删除'));
+    }
+  }
+
+  static void playLocalPlayback(String room) {
+    _ensureInitialized();
+    _playbackSdk.startLocalPlayback(room, '0', {
+      'userId': MDUser.defualt.uid ?? '',
+      'userName': MDUser.defualt.nick ?? '',
+    });
   }
 
   static void _enterLive(BjyLive live) {

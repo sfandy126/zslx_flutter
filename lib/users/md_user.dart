@@ -1,8 +1,10 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../network/md_post.dart';
+import '../features/cache/cache_server.dart';
 import '../services/um_server.dart';
 import '../utils/totast.dart';
 
@@ -29,10 +31,12 @@ class MDUser extends ChangeNotifier {
   // 兼容原来的通知常量（如果你使用事件总线或其他方式，也可以不用）
   static const String notificationForLogin = 'MDUSER_LOGIN_NOTIFICATION';
   static const String notificationForLogout = 'MDUSER_LOGOUT_NOTIFICATION';
-  static const String notificationForInfoUpdate = 'MDUSER_INFO_UPDATE_NOTIFICATION';
+  static const String notificationForInfoUpdate =
+      'MDUSER_INFO_UPDATE_NOTIFICATION';
 
   // 简单的广播事件（可选）
-  final StreamController<String> _eventController = StreamController<String>.broadcast();
+  final StreamController<String> _eventController =
+      StreamController<String>.broadcast();
   Stream<String> get events => _eventController.stream;
 
   /// 在应用启动时调用以从 SharedPreferences 读取本地数据
@@ -44,9 +48,10 @@ class MDUser extends ChangeNotifier {
     _priNick = prefs.getString(_k(SaveKey.nick));
     _priAvatar = prefs.getString(_k(SaveKey.avatar));
     _priPhone = prefs.getString(_k(SaveKey.phone));
+    await CacheServer.instance.bindUser(uid);
   }
 
-  /// 保存 last account 
+  /// 保存 last account
   static Future<void> saveLast(String? phone, String? passwd) async {
     if (phone == null || phone.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
@@ -56,7 +61,7 @@ class MDUser extends ChangeNotifier {
     }
   }
 
-  /// 读取 last account 
+  /// 读取 last account
   static Future<Map<String, String?>?> readLast() async {
     final prefs = await SharedPreferences.getInstance();
     final phone = prefs.getString('MDUSER_LAST_ACCOUNT');
@@ -90,6 +95,7 @@ class MDUser extends ChangeNotifier {
 
   /// 登录成功信息
   Future<void> login(Map<String, dynamic>? res) async {
+    await CacheServer.instance.bindUser(_mapStr(res, 'user_id'));
     _priToken = _mapStr(res, 'token');
     _priUid = _mapStr(res, 'user_id');
     _priGuest = _mapStr(res, 'is_yk');
@@ -104,6 +110,7 @@ class MDUser extends ChangeNotifier {
 
   /// 注销登录
   Future<void> logout() async {
+    await CacheServer.instance.bindUser(null);
     _priToken = null;
     _priUid = null;
     _priGuest = null;
@@ -211,7 +218,9 @@ class MDUser extends ChangeNotifier {
   Future<void> _updateFromMap(Map<String, dynamic>? res) async {
     _priNick = _mapStr(res, 'nickname');
     _priPhone = _mapStr(res, 'phone');
-    if (res != null && res['profile'] is String && (res['profile'] as String).isNotEmpty) {
+    if (res != null &&
+        res['profile'] is String &&
+        (res['profile'] as String).isNotEmpty) {
       _priAvatar = res['profile'] as String;
     } else {
       _priAvatar = _mapStr(res, 'avatar');

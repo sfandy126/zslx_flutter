@@ -110,6 +110,8 @@ dependencies:
   umeng_apm_sdk: ^2.3.7
   # 文件预览插件，支持 pdf、word、excel、ppt、txt、图片等
   native_file_preview: ^1.1.0
+  # 下载器插件，支持后台下载、断点续传、下载进度回调
+  background_downloader: ^9.7.1
 
 fluwx:
   app_id: "wx4bddc0d3d10d3d0a"
