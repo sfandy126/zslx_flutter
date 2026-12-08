@@ -314,33 +314,6 @@ class CacheServer extends ChangeNotifier {
     final result = courses.map(
       (key, videos) => MapEntry(key, videos.values.toList()),
     );
-    if (kDebugMode) {
-      Map<String, dynamic> summary(CacheData data) => {
-        'courseId': data.courseId,
-        'courseType': data.courseType,
-        'courseName': data.courseName,
-      };
-      final diagnostic = jsonEncode({
-        'cacheType': type.name,
-        'completed': result.values
-            .map(
-              (videos) => {
-                ...summary(videos.first),
-                'count': videos.length,
-                'sourceCourseIds': videos
-                    .map((data) => data.sectionCourseId)
-                    .toSet()
-                    .toList(),
-              },
-            )
-            .toList(),
-        'pending': records(type, completed: false).map(summary).toList(),
-      });
-      if (_lastCourseDiagnostics[type] != diagnostic) {
-        _lastCourseDiagnostics[type] = diagnostic;
-        debugPrint('CACHE_COURSE_GROUPS $diagnostic');
-      }
-    }
     return result;
   }
 
