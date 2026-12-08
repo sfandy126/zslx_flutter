@@ -21,10 +21,15 @@ class CacheServer extends ChangeNotifier {
   final Future<List<Task>> Function(String)? _queryTasks;
   final Future<bool> Function(Task)? _pauseTask;
   static final instance = CacheServer._();
+  static const _maxConcurrentDownloads = 3;
+  Future<void>? _downloadQueueConfiguration;
   _CacheAccount _account = _CacheAccount(null);
   final Map<String, _CacheAccount> _accounts = {};
   final Map<String, Completer<TaskStatusUpdate>> _taskResults = {};
-  Future<void> _binding = Future.value();
+  final Map<String, Completer<bool>> _nativePauses = {};
+  final Set<String> _restartNativeTasks = {};
+  Future<void> _downloadChanges = Future.value();
+  int _nextTaskAttempt = 0;
   bool _switching = false;
   String? get userId => _account.userId;
   String get _storageKey =>
@@ -34,12 +39,12 @@ class CacheServer extends ChangeNotifier {
 
   Future<void> bindUser(String? id) {
     final normalized = id == null || id.isEmpty || id == '0' ? null : id;
-    final next = _binding.catchError((Object _) {}).then((_) async {
+    return _changeDownloads(() async {
       if (userId == normalized) return;
       _switching = true;
       try {
         if (_initialization != null) await _initialization;
-        await pauseAll();
+        await _pauseAll();
         _account = _accounts.putIfAbsent(
           normalized ?? '',
           () => _CacheAccount(normalized),
@@ -50,17 +55,26 @@ class CacheServer extends ChangeNotifier {
         _switching = false;
       }
     });
-    _binding = next;
+  }
+
+  Future<T> _changeDownloads<T>(Future<T> Function() change) {
+    final next = _downloadChanges.then((_) => change());
+    _downloadChanges = next.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
     return next;
   }
 
-  Future<void> pauseAll() async {
+  Future<void> pauseAll() => _changeDownloads(_pauseAll);
+
+  Future<void> _pauseAll() async {
     final account = _account;
     account.suspended = true;
     for (final id in account._runs.keys.toList()) {
       if (account._states[id] != CacheState.downloading) continue;
       try {
-        await pause(id);
+        await _pause(id);
       } catch (_) {
         final task = account._tasks[id];
         if (task != null) await FileDownloader().cancelTaskWithId(task.taskId);
@@ -69,6 +83,7 @@ class CacheServer extends ChangeNotifier {
       if (account._states[id] != CacheState.completed) {
         account._states[id] = CacheState.paused;
       }
+      account.activeDownloads.remove(id);
     }
     for (final data in account._records.values.toList()) {
       if (data.cacheType == CacheType.playback &&
@@ -112,6 +127,7 @@ class CacheServer extends ChangeNotifier {
 
   Future<void> _waitUntilResumed(String id, Object run) async {
     final account = _account;
+    _checkRun(id, run);
     while (account.suspended || account._states[id] == CacheState.paused) {
       final gate = account.gates.putIfAbsent(id, () => Completer<void>());
       await gate.future;
@@ -165,34 +181,68 @@ class CacheServer extends ChangeNotifier {
     if (_runs[id] != run) throw StateError('任务已删除');
   }
 
-  Future<void> pause(String id) async {
+  Future<void> pause(String id) {
+    final owner = _account;
+    return _changeDownloads(() async {
+      if (identical(owner, _account)) await _pause(id);
+    });
+  }
+
+  Future<void> _pause(String id) async {
     final owner = _account;
     final data = _records[id];
     if (data == null || state(id) != CacheState.downloading) return;
     final task = _tasks[id];
     if (data.cacheType == CacheType.playback) {
-      if (data.bjyIdentifier == null) return;
-      BjyServer.pausePlaybackDownload(data.bjyIdentifier!);
-    } else if (task == null || !await FileDownloader().pause(task)) {
-      throw StateError('当前任务暂不支持暂停');
+      final room = data.bjyIdentifier;
+      if (room != null) BjyServer.pausePlaybackDownload(room);
+    } else if (task != null && !await _pauseNativeTask(task)) {
+      final downloader = FileDownloader();
+      if (_taskResults.containsKey(task.taskId) &&
+          !await downloader.cancelTaskWithId(task.taskId) &&
+          _taskResults.containsKey(task.taskId)) {
+        throw StateError('当前任务暂不支持暂停');
+      }
+      _restartNativeTasks.add(task.taskId);
+      _tasks.remove(id);
+      _finishNativeTask(task, TaskStatusUpdate(task, TaskStatus.canceled));
     }
-    if (!identical(owner, _account) || _states[id] == CacheState.completed) {
-      return;
-    }
+    if (state(id) != CacheState.downloading) return;
     _states[id] = CacheState.paused;
-    await _save();
+    owner.activeDownloads.remove(id);
     notifyListeners();
+    await _save(owner);
+  }
+
+  Future<void> _makeDownloadSlot() async {
+    final activeDownloads = _account.activeDownloads;
+    if (activeDownloads.length >= _maxConcurrentDownloads) {
+      await _pause(activeDownloads.first);
+    }
+  }
+
+  void _activateDownload(String id) {
+    _account.suspended = false;
+    _account.activeDownloads.add(id);
+    _states[id] = CacheState.downloading;
   }
 
   Future<void> resume(String id) async {
-    if (_switching || userId == null) throw StateError('请先登录');
     final owner = _account;
-    _account.suspended = false;
-    final data = _records[id];
-    if (data == null) return;
-    if (_runs.containsKey(id) && state(id) == CacheState.paused) {
+    final restart = await _changeDownloads(() async {
+      if (!identical(owner, _account) || _switching || userId == null) {
+        throw StateError('请先登录');
+      }
+      final data = _records[id];
+      if (data == null ||
+          state(id) != CacheState.paused ||
+          !_runs.containsKey(id)) {
+        return data;
+      }
+      await _makeDownloadSlot();
+      if (state(id) != CacheState.paused) return null;
       if (data.cacheType == CacheType.playback) {
-        if (data.bjyIdentifier != null) {
+        if (data.bjyIdentifier != null && !owner.gates.containsKey(id)) {
           BjyServer.resumePlaybackDownload(data.bjyIdentifier!);
         }
       } else if (_tasks[id] != null &&
@@ -200,26 +250,36 @@ class CacheServer extends ChangeNotifier {
           !await FileDownloader().resume(_tasks[id]!)) {
         throw StateError('恢复失败，请稍后重试');
       }
-      if (!identical(owner, _account)) return;
-      _states[id] = CacheState.downloading;
+      if (state(id) != CacheState.paused) return null;
+      _activateDownload(id);
       final gate = _account.gates.remove(id);
       if (gate != null && !gate.isCompleted) gate.complete();
       notifyListeners();
-      return;
-    }
+      await _save(owner);
+      return null;
+    });
+    if (restart == null) return;
     await download(
-      data,
-      playbackParams: data.cacheType == CacheType.playback
+      restart,
+      playbackParams: restart.cacheType == CacheType.playback
           ? {
-              'type': data.type,
-              'section_id': data.id,
-              'get_hf_data_check': data.historyCheck ?? '',
+              'type': restart.type,
+              'section_id': restart.id,
+              'get_hf_data_check': restart.historyCheck ?? '',
             }
           : null,
     );
   }
 
-  Future<void> delete(String id) async {
+  Future<void> delete(String id) {
+    final owner = _account;
+    return _changeDownloads(() async {
+      if (!identical(owner, _account)) throw StateError('账号已切换');
+      await _delete(id);
+    });
+  }
+
+  Future<void> _delete(String id) async {
     if (_switching || userId == null) throw StateError('请先登录');
     final owner = _account;
     final folderName = _folderName(id);
@@ -272,6 +332,7 @@ class CacheServer extends ChangeNotifier {
     }
     owner._records.remove(id);
     owner._states.remove(id);
+    owner.activeDownloads.remove(id);
     owner._completed.remove(id);
     owner.progress.remove(id);
     owner.downloadedBytes.remove(id);
@@ -347,6 +408,7 @@ class CacheServer extends ChangeNotifier {
 
   void markFailed(String id) {
     _states[id] = CacheState.failed;
+    _account.activeDownloads.remove(id);
     notifyListeners();
   }
 
@@ -362,12 +424,20 @@ class CacheServer extends ChangeNotifier {
   }
 
   Future<void> _load() async {
+    final owner = _account;
     FileDownloader().registerCallbacks(
       group: 'course_cache_${Uri.encodeComponent(userId ?? 'anonymous')}',
       taskStatusCallback: (update) {
+        if (update.status == TaskStatus.paused || update.status.isFinalState) {
+          _nativePauses
+              .remove(update.task.taskId)
+              ?.complete(update.status == TaskStatus.paused);
+        }
         if (update.status.isFinalState) {
-          final result = _taskResults.remove(update.task.taskId);
-          if (result != null && !result.isCompleted) result.complete(update);
+          owner._tasks.removeWhere(
+            (_, task) => task.taskId == update.task.taskId,
+          );
+          _finishNativeTask(update.task, update);
         }
       },
       taskProgressCallback: (update) {
@@ -475,27 +545,32 @@ class CacheServer extends ChangeNotifier {
     CacheData data, {
     Map<String, dynamic>? playbackParams,
   }) async {
-    await initialize();
-    if (_switching || userId == null) throw StateError('请先登录');
-    if (data.userId != null && data.userId != userId) {
-      throw StateError('下载不属于当前账号');
-    }
     final account = _account;
-    data = data.copyWith(userId: userId);
-    account.suspended = false;
     final id = data.prid;
     final url = data.url;
-    if (state(id) == CacheState.downloading ||
-        state(id) == CacheState.completed ||
-        _runs.containsKey(id)) {
-      return;
-    }
-    final run = Object();
-    _runs[id] = run;
-    _states[id] = CacheState.downloading;
-    progress[id] = 0;
-    notifyListeners();
-    try {
+    final run = await _changeDownloads(() async {
+      if (!identical(account, _account) || _switching || userId == null) {
+        throw StateError('请先登录');
+      }
+      await initialize();
+      if (data.userId != null && data.userId != userId) {
+        throw StateError('下载不属于当前账号');
+      }
+      if (state(id) == CacheState.completed || _runs.containsKey(id)) {
+        return null;
+      }
+      if (data.cacheType == CacheType.playback && playbackParams == null) {
+        throw StateError('回放参数为空');
+      }
+      if (data.cacheType == CacheType.video && (url == null || url.isEmpty)) {
+        throw StateError('视频地址为空');
+      }
+      await _makeDownloadSlot();
+      final run = Object();
+      _runs[id] = run;
+      _activateDownload(id);
+      progress[id] = 0;
+      data = data.copyWith(userId: userId);
       _records.remove(id);
       _records[id] = data;
       downloadedBytes[id] = 0;
@@ -506,8 +581,12 @@ class CacheServer extends ChangeNotifier {
       if (data.url?.split('?').first.endsWith('.m3u8') == true) _hls.add(id);
       _completed.remove(id);
       notifyListeners();
-      await _save();
-      _checkRun(id, run);
+      return run;
+    });
+    if (run == null) return;
+    try {
+      await _save(account);
+      await _waitUntilResumed(id, run);
       if (data.cacheType == CacheType.playback) {
         if (playbackParams == null) throw StateError('回放参数为空');
         final room = await BjyServer.downloadPlayback(
@@ -533,10 +612,10 @@ class CacheServer extends ChangeNotifier {
         _records[id] = data.copyWith(bjyIdentifier: room);
       } else {
         if (url == null || url.isEmpty) throw StateError('视频地址为空');
+        final folderName = _folderName(id);
         final directory = await getApplicationSupportDirectory();
-        final folder = Directory(
-          '${directory.path}/course_cache/${_folderName(id)}',
-        );
+        _checkRun(id, run);
+        final folder = Directory('${directory.path}/course_cache/$folderName');
         await folder.create(recursive: true);
         final path = await _downloadResource(
           Uri.parse(url),
@@ -552,9 +631,11 @@ class CacheServer extends ChangeNotifier {
       progress[id] = 1;
       _completed.add(id);
       _states[id] = CacheState.completed;
+      account.activeDownloads.remove(id);
       await _save();
     } catch (_) {
-      if (account._runs[id] == run) {
+      if (account._runs[id] == run && state(id) != CacheState.completed) {
+        account.activeDownloads.remove(id);
         account._states[id] = account.suspended
             ? CacheState.paused
             : CacheState.failed;
@@ -569,6 +650,42 @@ class CacheServer extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _finishNativeTask(Task task, TaskStatusUpdate update) {
+    _taskResults.remove(task.taskId)?.complete(update);
+  }
+
+  Future<bool> _pauseNativeTask(DownloadTask task) async {
+    final paused = Completer<bool>();
+    _nativePauses[task.taskId] = paused;
+    try {
+      if (!await FileDownloader().pause(task)) return false;
+      // Android 先接受暂停请求，停止下载后才发送状态更新。
+      return await paused.future.timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => false,
+      );
+    } finally {
+      _nativePauses.remove(task.taskId);
+    }
+  }
+
+  Future<void> _configureDownloadQueue() async {
+    try {
+      final results = await FileDownloader().configure(
+        globalConfig: (
+          Config.holdingQueue,
+          (_maxConcurrentDownloads, null, null),
+        ),
+      );
+      for (final (setting, message) in results) {
+        if (message.isNotEmpty) throw StateError('$setting: $message');
+      }
+    } catch (_) {
+      _downloadQueueConfiguration = null;
+      rethrow;
+    }
+  }
+
   /// HLS 清单中的片段、密钥和子清单一并保存，确保断网可播放。
   Future<String> _downloadResource(
     Uri uri,
@@ -578,7 +695,7 @@ class CacheServer extends ChangeNotifier {
     Object run, [
     int depth = 0,
   ]) async {
-    await _waitUntilResumed(id, run);
+    await (_downloadQueueConfiguration ??= _configureDownloadQueue());
     if (depth > 6) throw StateError('视频清单层级无效');
     final playlist = uri.path.toLowerCase().endsWith('.m3u8');
     final extension = uri.path.split('/').last.split('.').last;
@@ -586,29 +703,48 @@ class CacheServer extends ChangeNotifier {
         ? extension
         : 'mp4';
     final filename = '$name.${playlist ? 'm3u8' : safeExtension}';
-    final task = DownloadTask(
-      url: uri.toString(),
-      taskId:
-          '${Uri.encodeComponent(userId!)}_${id}_${identityHashCode(run)}_$name',
-      group: 'course_cache_${Uri.encodeComponent(userId ?? 'anonymous')}',
-      filename: filename,
-      metaData: jsonEncode({'user_id': userId, 'prid': id}),
-      directory: folder.path,
-      baseDirectory: BaseDirectory.root,
-      updates: Updates.statusAndProgress,
-      allowPause: true,
-      retries: 3,
-    );
-    _tasks[id] = task;
-    final completion = Completer<TaskStatusUpdate>();
-    _taskResults[task.taskId] = completion;
-    if (!await FileDownloader().enqueue(task)) {
-      _taskResults.remove(task.taskId);
-      throw StateError('无法创建下载任务');
+    while (true) {
+      await _waitUntilResumed(id, run);
+      final completion = Completer<TaskStatusUpdate>();
+      final task = await _changeDownloads(() async {
+        _checkRun(id, run);
+        if (state(id) == CacheState.paused || _account.suspended) return null;
+        final task = DownloadTask(
+          url: uri.toString(),
+          taskId:
+              '${Uri.encodeComponent(userId!)}_${id}_${identityHashCode(run)}_${_nextTaskAttempt++}_$name',
+          group: 'course_cache_${Uri.encodeComponent(userId!)}',
+          filename: filename,
+          metaData: jsonEncode({'user_id': userId, 'prid': id}),
+          directory: folder.path,
+          baseDirectory: BaseDirectory.root,
+          updates: Updates.statusAndProgress,
+          allowPause: true,
+          retries: 3,
+        );
+        _tasks[id] = task;
+        _taskResults[task.taskId] = completion;
+        try {
+          if (!await FileDownloader().enqueue(task)) {
+            throw StateError('无法创建下载任务');
+          }
+        } catch (_) {
+          _taskResults.remove(task.taskId);
+          _tasks.remove(id);
+          rethrow;
+        }
+        return task;
+      });
+      if (task == null) continue;
+      final result = await completion.future;
+      final restart = await _changeDownloads(() async {
+        final restart = _restartNativeTasks.remove(task.taskId);
+        _checkRun(id, run);
+        return restart;
+      });
+      if (result.status == TaskStatus.complete) break;
+      if (!restart) throw StateError('下载失败');
     }
-    final result = await completion.future;
-    _checkRun(id, run);
-    if (result.status != TaskStatus.complete) throw StateError('下载失败');
     final file = File('${folder.path}/$filename');
     final bytes = await file.length();
     _finishedBytes[id] = (_finishedBytes[id] ?? 0) + bytes;
@@ -675,6 +811,7 @@ class _CacheAccount {
   Future<void>? _initialization;
   bool _initialized = false;
   final Map<String, CacheState> _states = {};
+  final Set<String> activeDownloads = {};
   final Map<String, CacheData> _records = {};
   final Set<String> _completed = {};
   final Map<String, double> progress = {};
