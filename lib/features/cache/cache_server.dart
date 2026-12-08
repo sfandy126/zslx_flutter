@@ -21,7 +21,6 @@ class CacheServer extends ChangeNotifier {
   final Future<List<Task>> Function(String)? _queryTasks;
   final Future<bool> Function(Task)? _pauseTask;
   static final instance = CacheServer._();
-  final Map<CacheType, String> _lastCourseDiagnostics = {};
   _CacheAccount _account = _CacheAccount(null);
   final Map<String, _CacheAccount> _accounts = {};
   final Map<String, Completer<TaskStatusUpdate>> _taskResults = {};
