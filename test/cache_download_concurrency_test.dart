@@ -70,16 +70,89 @@ void main() {
     downloads.add(server.resume(fourth.prid));
     await fourthActive.future;
     expect(downloading(), ids.skip(1).toList());
-    expect(server.state(ids.first), CacheState.paused);
+    expect(server.state(ids.first), CacheState.waiting);
 
     await server.resume(ids.first);
     expect(downloading(), [ids[0], ids[2], ids[3]]);
-    expect(server.state(ids[1]), CacheState.paused);
+    expect(server.state(ids[1]), CacheState.waiting);
 
     final deletions = ids.map(server.delete).toList();
     supportPath.complete(directory.path);
     await Future.wait(deletions);
     await Future.wait(downloads);
+    server.dispose();
+  });
+
+  test('下载失败后自动补位，跳过手动暂停的条目', () async {
+    const userId = 'automatic-download-queue';
+    final videos = List.generate(
+      5,
+      (index) => CacheData(
+        userId: userId,
+        cacheType: CacheType.video,
+        id: '$index',
+        type: 'video',
+        name: '视频 $index',
+        url: 'https://example.invalid/video.mp4',
+      ),
+    );
+    SharedPreferences.setMockInitialValues({});
+    const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final firstRequest = Completer<String>();
+    final remainingRequests = Completer<String>();
+    final firstRequested = Completer<void>();
+    messenger.setMockMethodCallHandler(pathChannel, (_) {
+      if (firstRequested.isCompleted) return remainingRequests.future;
+      firstRequested.complete();
+      return firstRequest.future;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pathChannel, null));
+
+    final server = CacheServer.forTesting(
+      queryTasks: (_) async => [],
+      pauseTask: (_) async => true,
+    );
+    await server.bindUser(userId);
+    final ids = videos.map((video) => video.prid).toList();
+    final queued = Completer<void>();
+    final promoted = Completer<void>();
+    server.addListener(() {
+      final active = ids.where(
+        (id) => server.state(id) == CacheState.downloading,
+      );
+      expect(active.length, lessThanOrEqualTo(3));
+      if (server.state(ids.last) == CacheState.waiting && !queued.isCompleted) {
+        queued.complete();
+      }
+      if (active.contains(ids.last) && !promoted.isCompleted) {
+        promoted.complete();
+      }
+    });
+
+    final firstDownload = server.download(videos.first);
+    await firstRequested.future;
+    final otherDownloads = videos.skip(1).map(server.download).toList();
+    await queued.future;
+    expect(ids.take(3).map(server.state), everyElement(CacheState.downloading));
+    expect(server.state(ids[3]), CacheState.waiting);
+
+    await server.pause(ids[3]);
+    firstRequest.completeError(
+      PlatformException(code: 'test-download-failure'),
+    );
+    await promoted.future;
+    expect(server.state(ids.first), CacheState.failed);
+    expect(server.state(ids[3]), CacheState.paused);
+    expect(server.state(ids.last), CacheState.downloading);
+
+    final directory = await Directory.systemTemp.createTemp();
+    addTearDown(() => directory.delete(recursive: true));
+    final deletions = ids.map(server.delete).toList();
+    remainingRequests.complete(directory.path);
+    await Future.wait(deletions);
+    await Future.wait([firstDownload, ...otherDownloads]);
     server.dispose();
   });
 }

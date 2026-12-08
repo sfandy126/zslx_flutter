@@ -102,7 +102,10 @@ class _CourseCachePageState extends State<CourseCachePage> {
       }
       return;
     }
-    if (_cache.state(id) == CacheState.downloading) return;
+    if (_cache.state(id) == CacheState.downloading ||
+        _cache.state(id) == CacheState.waiting) {
+      return;
+    }
     if (_cache.state(id) == CacheState.paused) {
       try {
         await _cache.resume(id);
@@ -192,11 +195,12 @@ class _CourseCachePageState extends State<CourseCachePage> {
 
   Widget _row(CacheData data, {int depth = 0}) {
     final id = data.prid;
-    final state = _resolving.contains(id)
-        ? CacheState.downloading
-        : _cache.state(id);
+    final state = _cache.state(id);
     final busy = state == CacheState.downloading;
-    final label = state.label;
+    final preparing =
+        _resolving.contains(id) &&
+        (state == CacheState.ready || state == CacheState.failed);
+    final label = preparing ? '准备下载' : state.label;
     return ListTile(
       contentPadding: EdgeInsets.only(left: 16 + depth * 12, right: 16),
       splashColor: AppColors.transparent,

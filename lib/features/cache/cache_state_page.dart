@@ -20,7 +20,8 @@ class CacheStatePage extends StatelessWidget {
         itemBuilder: (context, index) {
           final data = items[index];
           final id = data.prid;
-          final downloading = server.state(id) == CacheState.downloading;
+          final state = server.state(id);
+          final downloading = state == CacheState.downloading;
           final downloaded = server.downloadedBytes[id] ?? 0;
           final total = server.totalBytes[id] ?? 0;
           final percent = ((server.progress[id] ?? 0) * 100)
@@ -36,12 +37,16 @@ class CacheStatePage extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               subtitle: Text(
-                '${server.state(id).label} · $percent%\n已下载：${downloaded == 0 ? '0 B' : cacheSize(downloaded)} / 总大小：${cacheSize(total)}',
+                '${state.label} · $percent%\n已下载：${downloaded == 0 ? '0 B' : cacheSize(downloaded)} / 总大小：${cacheSize(total)}',
                 style: TextStyle(color: AppColors.content, fontSize: 12),
               ),
               isThreeLine: true,
               trailing: IconButton(
-                tooltip: downloading ? '暂停下载' : '恢复下载',
+                tooltip: downloading
+                    ? '暂停下载'
+                    : state == CacheState.waiting
+                    ? '立即下载'
+                    : '恢复下载',
                 style: IconButton.styleFrom(
                   splashFactory: NoSplash.splashFactory,
                   highlightColor: AppColors.transparent,

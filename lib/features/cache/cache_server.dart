@@ -71,6 +71,10 @@ class CacheServer extends ChangeNotifier {
   Future<void> _pauseAll() async {
     final account = _account;
     account.suspended = true;
+    for (final id in account.waitingDownloads) {
+      account._states[id] = CacheState.paused;
+    }
+    account.waitingDownloads.clear();
     for (final id in account._runs.keys.toList()) {
       if (account._states[id] != CacheState.downloading) continue;
       try {
@@ -128,13 +132,16 @@ class CacheServer extends ChangeNotifier {
   Future<void> _waitUntilResumed(String id, Object run) async {
     final account = _account;
     _checkRun(id, run);
-    while (account.suspended || account._states[id] == CacheState.paused) {
+    while (account.suspended || _isWaitingToStart(id)) {
       final gate = account.gates.putIfAbsent(id, () => Completer<void>());
       await gate.future;
       _checkRun(id, run);
     }
     _checkRun(id, run);
   }
+
+  bool _isWaitingToStart(String id) =>
+      state(id) == CacheState.waiting || state(id) == CacheState.paused;
 
   Map<String, CacheState> get _states => _account._states;
   Map<String, CacheData> get _records => _account._records;
@@ -184,18 +191,28 @@ class CacheServer extends ChangeNotifier {
   Future<void> pause(String id) {
     final owner = _account;
     return _changeDownloads(() async {
-      if (identical(owner, _account)) await _pause(id);
+      if (!identical(owner, _account)) return;
+      if (owner.waitingDownloads.remove(id)) {
+        _states[id] = CacheState.paused;
+        notifyListeners();
+      } else {
+        await _pause(id);
+      }
+      await _fillDownloadSlots();
+      await _save(owner);
     });
   }
 
-  Future<void> _pause(String id) async {
+  Future<void> _pause(String id, {bool requeue = false}) async {
     final owner = _account;
     final data = _records[id];
     if (data == null || state(id) != CacheState.downloading) return;
     final task = _tasks[id];
     if (data.cacheType == CacheType.playback) {
       final room = data.bjyIdentifier;
-      if (room != null) BjyServer.pausePlaybackDownload(room);
+      if (room != null && owner.startedPlaybacks.contains(id)) {
+        BjyServer.pausePlaybackDownload(room);
+      }
     } else if (task != null && !await _pauseNativeTask(task)) {
       final downloader = FileDownloader();
       if (_taskResults.containsKey(task.taskId) &&
@@ -208,8 +225,9 @@ class CacheServer extends ChangeNotifier {
       _finishNativeTask(task, TaskStatusUpdate(task, TaskStatus.canceled));
     }
     if (state(id) != CacheState.downloading) return;
-    _states[id] = CacheState.paused;
+    _states[id] = requeue ? CacheState.waiting : CacheState.paused;
     owner.activeDownloads.remove(id);
+    if (requeue) owner.waitingDownloads.add(id);
     notifyListeners();
     await _save(owner);
   }
@@ -217,7 +235,8 @@ class CacheServer extends ChangeNotifier {
   Future<void> _makeDownloadSlot() async {
     final activeDownloads = _account.activeDownloads;
     if (activeDownloads.length >= _maxConcurrentDownloads) {
-      await _pause(activeDownloads.first);
+      final oldest = activeDownloads.first;
+      await _pause(oldest, requeue: true);
     }
   }
 
@@ -227,6 +246,44 @@ class CacheServer extends ChangeNotifier {
     _states[id] = CacheState.downloading;
   }
 
+  Future<void> _fillDownloadSlots() async {
+    final owner = _account;
+    while (!owner.suspended &&
+        owner.activeDownloads.length < _maxConcurrentDownloads &&
+        owner.waitingDownloads.isNotEmpty) {
+      final id = owner.waitingDownloads.first;
+      owner.waitingDownloads.remove(id);
+      try {
+        await _resumeRun(id);
+      } catch (error) {
+        if (_states[id] == CacheState.waiting) {
+          _states[id] = CacheState.paused;
+          notifyListeners();
+        }
+        debugPrint('Cache queue resume: $error');
+      }
+    }
+  }
+
+  Future<void> _resumeRun(String id) async {
+    final owner = _account;
+    final data = _records[id]!;
+    if (data.cacheType == CacheType.playback) {
+      if (data.bjyIdentifier != null && owner.startedPlaybacks.contains(id)) {
+        BjyServer.resumePlaybackDownload(data.bjyIdentifier!);
+      }
+    } else if (_tasks[id] != null &&
+        !owner.gates.containsKey(id) &&
+        !await FileDownloader().resume(_tasks[id]!)) {
+      throw StateError('恢复失败，请稍后重试');
+    }
+    if (!_isWaitingToStart(id)) return;
+    owner.waitingDownloads.remove(id);
+    _activateDownload(id);
+    owner.gates.remove(id)?.complete();
+    notifyListeners();
+  }
+
   Future<void> resume(String id) async {
     final owner = _account;
     final restart = await _changeDownloads(() async {
@@ -234,33 +291,22 @@ class CacheServer extends ChangeNotifier {
         throw StateError('请先登录');
       }
       final data = _records[id];
-      if (data == null ||
-          state(id) != CacheState.paused ||
-          !_runs.containsKey(id)) {
+      if (data == null || !_isWaitingToStart(id) || !_runs.containsKey(id)) {
         return data;
       }
       await _makeDownloadSlot();
-      if (state(id) != CacheState.paused) return null;
-      if (data.cacheType == CacheType.playback) {
-        if (data.bjyIdentifier != null && !owner.gates.containsKey(id)) {
-          BjyServer.resumePlaybackDownload(data.bjyIdentifier!);
-        }
-      } else if (_tasks[id] != null &&
-          !_account.gates.containsKey(id) &&
-          !await FileDownloader().resume(_tasks[id]!)) {
-        throw StateError('恢复失败，请稍后重试');
+      try {
+        if (_isWaitingToStart(id)) await _resumeRun(id);
+      } finally {
+        await _fillDownloadSlots();
+        await _save(owner);
       }
-      if (state(id) != CacheState.paused) return null;
-      _activateDownload(id);
-      final gate = _account.gates.remove(id);
-      if (gate != null && !gate.isCompleted) gate.complete();
-      notifyListeners();
-      await _save(owner);
       return null;
     });
     if (restart == null) return;
-    await download(
+    await _download(
       restart,
+      prioritize: true,
       playbackParams: restart.cacheType == CacheType.playback
           ? {
               'type': restart.type,
@@ -286,6 +332,7 @@ class CacheServer extends ChangeNotifier {
     final data = _records[id];
     if (data == null) return;
     owner._runs.remove(id);
+    owner.startedPlaybacks.remove(id);
     final task = owner._tasks.remove(id);
     final gate = owner.gates.remove(id);
     if (gate != null && !gate.isCompleted) gate.complete();
@@ -333,10 +380,12 @@ class CacheServer extends ChangeNotifier {
     owner._records.remove(id);
     owner._states.remove(id);
     owner.activeDownloads.remove(id);
+    owner.waitingDownloads.remove(id);
     owner._completed.remove(id);
     owner.progress.remove(id);
     owner.downloadedBytes.remove(id);
     owner.totalBytes.remove(id);
+    await _fillDownloadSlots();
     await _save(owner);
     notifyListeners();
   }
@@ -512,7 +561,7 @@ class CacheServer extends ChangeNotifier {
       if (complete) _completed.add(entry.key);
       _states[entry.key] = complete
           ? CacheState.completed
-          : json['state'] == 'paused'
+          : json['state'] == 'paused' || json['state'] == 'waiting'
           ? CacheState.paused
           : CacheState.failed;
     }
@@ -544,6 +593,12 @@ class CacheServer extends ChangeNotifier {
   Future<void> download(
     CacheData data, {
     Map<String, dynamic>? playbackParams,
+  }) => _download(data, playbackParams: playbackParams);
+
+  Future<void> _download(
+    CacheData data, {
+    Map<String, dynamic>? playbackParams,
+    bool prioritize = false,
   }) async {
     final account = _account;
     final id = data.prid;
@@ -565,10 +620,10 @@ class CacheServer extends ChangeNotifier {
       if (data.cacheType == CacheType.video && (url == null || url.isEmpty)) {
         throw StateError('视频地址为空');
       }
-      await _makeDownloadSlot();
+      if (prioritize) await _makeDownloadSlot();
       final run = Object();
       _runs[id] = run;
-      _activateDownload(id);
+      account.suspended = false;
       progress[id] = 0;
       data = data.copyWith(userId: userId);
       _records.remove(id);
@@ -580,6 +635,13 @@ class CacheServer extends ChangeNotifier {
       _resourceCount[id] = 1;
       if (data.url?.split('?').first.endsWith('.m3u8') == true) _hls.add(id);
       _completed.remove(id);
+      if (prioritize) {
+        _activateDownload(id);
+      } else {
+        _states[id] = CacheState.waiting;
+        account.waitingDownloads.add(id);
+        await _fillDownloadSlots();
+      }
       notifyListeners();
       return run;
     });
@@ -595,6 +657,7 @@ class CacheServer extends ChangeNotifier {
             _checkRun(id, run);
             await _waitUntilResumed(id, run);
             _records[id] = data.copyWith(bjyIdentifier: room);
+            account.startedPlaybacks.add(id);
           },
           onBytes: (downloaded, total) {
             if (_runs[id] != run) return;
@@ -632,9 +695,9 @@ class CacheServer extends ChangeNotifier {
       _completed.add(id);
       _states[id] = CacheState.completed;
       account.activeDownloads.remove(id);
-      await _save();
     } catch (_) {
-      if (account._runs[id] == run && state(id) != CacheState.completed) {
+      if (account._runs[id] == run &&
+          account._states[id] != CacheState.completed) {
         account.activeDownloads.remove(id);
         account._states[id] = account.suspended
             ? CacheState.paused
@@ -645,9 +708,15 @@ class CacheServer extends ChangeNotifier {
         account._runs.remove(id);
         account._tasks.remove(id);
         account._hls.remove(id);
+        account.startedPlaybacks.remove(id);
+        account.waitingDownloads.remove(id);
+        notifyListeners();
+        await _changeDownloads(() async {
+          if (identical(account, _account)) await _fillDownloadSlots();
+          await _save(account);
+        });
       }
     }
-    notifyListeners();
   }
 
   void _finishNativeTask(Task task, TaskStatusUpdate update) {
@@ -708,7 +777,7 @@ class CacheServer extends ChangeNotifier {
       final completion = Completer<TaskStatusUpdate>();
       final task = await _changeDownloads(() async {
         _checkRun(id, run);
-        if (state(id) == CacheState.paused || _account.suspended) return null;
+        if (_isWaitingToStart(id) || _account.suspended) return null;
         final task = DownloadTask(
           url: uri.toString(),
           taskId:
@@ -811,7 +880,10 @@ class _CacheAccount {
   Future<void>? _initialization;
   bool _initialized = false;
   final Map<String, CacheState> _states = {};
+  // 保持开始下载和入队的先后顺序。
   final Set<String> activeDownloads = {};
+  final Set<String> waitingDownloads = {};
+  final Set<String> startedPlaybacks = {};
   final Map<String, CacheData> _records = {};
   final Set<String> _completed = {};
   final Map<String, double> progress = {};

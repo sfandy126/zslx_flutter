@@ -10,6 +10,7 @@ enum CacheType {
 /// 下载状态及其统一展示资源。
 enum CacheState {
   ready('assets/images/course/cache_ready.svg', '开始下载'),
+  waiting('assets/images/course/cache_ready.svg', '等待下载'),
   downloading('assets/images/course/cache_downloading.svg', '下载中'),
   paused('assets/images/course/cache_ready.svg', '已暂停，点击继续'),
   failed('assets/images/course/cache_failed.svg', '下载失败，点击重试'),
