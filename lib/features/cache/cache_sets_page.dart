@@ -17,10 +17,7 @@ class CacheSetsPage extends StatelessWidget {
         (data) => server.state(data.prid) == CacheState.downloading,
       );
       final latest = active.isNotEmpty ? active.first : pending.firstOrNull;
-      final courses = <String, List<CacheData>>{};
-      for (final data in server.records(type, completed: true)) {
-        courses.putIfAbsent(cacheCourseKey(data), () => []).add(data);
-      }
+      final courses = server.completedCourses(type);
       return ListView(
         children: [
           _heading('下载中'),

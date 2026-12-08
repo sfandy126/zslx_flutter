@@ -447,8 +447,9 @@ new ResizeObserver(reportHeight).observe(document.documentElement);
         yield CacheData(
           cacheType: cacheType,
           userId: MDUser.defualt.uid,
-          courseId: node.realId,
-          courseType: node.realType,
+          courseId: info.id,
+          courseType: info.type,
+          sectionCourseId: node.realId,
           courseName: info.title,
           cover: info.picture,
           chaptId: chapter?.id,

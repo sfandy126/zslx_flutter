@@ -24,13 +24,7 @@ class _CacheEndPageState extends State<CacheEndPage> {
     title: '已下载${cacheTypeTitle(widget.type)}',
     builder: (context, server) {
       final items = server
-          .records(widget.type, completed: true)
-          .where(
-            (data) =>
-                data.courseId == widget.courseId &&
-                data.courseType == widget.courseType,
-          )
-          .toList()
+          .completedCourse(widget.type, widget.courseId, widget.courseType)
           .reversed
           .toList();
       if (items.isEmpty) return const CacheEmpty('暂无已下载的视频');
@@ -55,6 +49,7 @@ class _CacheEndPageState extends State<CacheEndPage> {
               children: [
                 if (chapter)
                   ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     leading: Container(
                       width: 32,
                       height: 32,
@@ -75,8 +70,13 @@ class _CacheEndPageState extends State<CacheEndPage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: Icon(
-                      expanded ? Icons.expand_less : Icons.expand_more,
+                    trailing: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: Icon(
+                        expanded ? Icons.expand_less : Icons.expand_more,
+                        size: 24,
+                      ),
                     ),
                     splashColor: AppColors.transparent,
                     onTap: () => setState(() {
@@ -110,9 +110,14 @@ class _CacheEndPageState extends State<CacheEndPage> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        trailing: Icon(
-                          Icons.play_circle_outline,
-                          color: AppColors.theme,
+                        trailing: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: Icon(
+                            Icons.play_circle_outline,
+                            size: 24,
+                            color: AppColors.theme,
+                          ),
                         ),
                         splashColor: AppColors.transparent,
                         onTap: () => playCached(context, data),

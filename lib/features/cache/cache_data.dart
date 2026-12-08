@@ -25,7 +25,8 @@ enum CacheState {
 class CacheData {
   final CacheType cacheType;
   final String? userId; // 下载所属 user_id
-  final String? courseId; // 课程id
+  final String? courseId; // 所属课程id
+  final String? sectionCourseId; // 节来源课程id，供下载和播放接口使用
   final String? courseName; // 课程名称
   final String? courseType; // 课程类型
   final String? chaptId; // 章id
@@ -43,6 +44,7 @@ class CacheData {
     required this.cacheType,
     this.userId,
     this.courseId,
+    this.sectionCourseId,
     this.courseName,
     this.courseType,
     this.chaptId,
@@ -67,6 +69,7 @@ class CacheData {
     userId: userId ?? this.userId,
     historyCheck: historyCheck,
     courseId: courseId,
+    sectionCourseId: sectionCourseId,
     courseName: courseName,
     courseType: courseType,
     chaptId: chaptId,
@@ -85,6 +88,7 @@ class CacheData {
     'user_id': userId,
     'historyCheck': historyCheck,
     'courseId': courseId,
+    'sectionCourseId': sectionCourseId,
     'courseName': courseName,
     'courseType': courseType,
     'chaptId': chaptId,
@@ -105,6 +109,7 @@ class CacheData {
     userId: json['user_id']?.toString(),
     historyCheck: json['historyCheck'] as String?,
     courseId: json['courseId'] as String?,
+    sectionCourseId: json['sectionCourseId'] as String?,
     courseName: json['courseName'] as String?,
     courseType: json['courseType'] as String?,
     chaptId: json['chaptId'] as String?,
@@ -118,6 +123,10 @@ class CacheData {
     localPath: json['localPath'] as String?,
   );
 
-  /// 课程类型_课程id_节id，与下载任务和持久化记录共用。
-  String get prid => '${courseType ?? ''}_${courseId ?? ''}_$id';
+  /// 使用节的来源课程保持任务标识稳定，修正所属课程信息不会改变旧任务标识。
+  String get prid =>
+      '${type.isEmpty ? courseType ?? '' : type}_${sectionCourseId ?? courseId ?? ''}_$id';
+
+  String get courseKey =>
+      '${courseType?.trim() ?? ''}|${courseId?.trim() ?? ''}';
 }

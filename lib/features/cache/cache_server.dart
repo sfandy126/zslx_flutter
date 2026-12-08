@@ -21,6 +21,7 @@ class CacheServer extends ChangeNotifier {
   final Future<List<Task>> Function(String)? _queryTasks;
   final Future<bool> Function(Task)? _pauseTask;
   static final instance = CacheServer._();
+  final Map<CacheType, String> _lastCourseDiagnostics = {};
   _CacheAccount _account = _CacheAccount(null);
   final Map<String, _CacheAccount> _accounts = {};
   final Map<String, Completer<TaskStatusUpdate>> _taskResults = {};
@@ -280,15 +281,82 @@ class CacheServer extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 课程入口提供权威的所属课程信息，同时保持旧任务标识与本地文件路径。
+  Future<void> updateCourseMetadata(List<CacheData> items) async {
+    var changed = false;
+    for (final data in items) {
+      final existing = _records[data.prid];
+      if (existing == null ||
+          existing.userId != userId ||
+          data.userId != userId) {
+        continue;
+      }
+      _records[data.prid] = data.copyWith(
+        userId: existing.userId,
+        url: existing.url,
+        localPath: existing.localPath,
+        bjyIdentifier: existing.bjyIdentifier,
+      );
+      changed = true;
+    }
+    if (changed) {
+      await _save();
+      notifyListeners();
+    }
+  }
+
+  /// 只有课程 ID 和课程类型同时相同才归为同一课程。
+  Map<String, List<CacheData>> completedCourses(CacheType type) {
+    final courses = <String, Map<String, CacheData>>{};
+    for (final data in records(type, completed: true)) {
+      courses.putIfAbsent(data.courseKey, () => {})[data.prid] = data;
+    }
+    final result = courses.map(
+      (key, videos) => MapEntry(key, videos.values.toList()),
+    );
+    if (kDebugMode) {
+      Map<String, dynamic> summary(CacheData data) => {
+        'courseId': data.courseId,
+        'courseType': data.courseType,
+        'courseName': data.courseName,
+      };
+      final diagnostic = jsonEncode({
+        'cacheType': type.name,
+        'completed': result.values
+            .map(
+              (videos) => {
+                ...summary(videos.first),
+                'count': videos.length,
+                'sourceCourseIds': videos
+                    .map((data) => data.sectionCourseId)
+                    .toSet()
+                    .toList(),
+              },
+            )
+            .toList(),
+        'pending': records(type, completed: false).map(summary).toList(),
+      });
+      if (_lastCourseDiagnostics[type] != diagnostic) {
+        _lastCourseDiagnostics[type] = diagnostic;
+        debugPrint('CACHE_COURSE_GROUPS $diagnostic');
+      }
+    }
+    return result;
+  }
+
+  List<CacheData> completedCourse(
+    CacheType type,
+    String courseId,
+    String courseType,
+  ) => completedCourses(type)['${courseType.trim()}|${courseId.trim()}'] ?? [];
+
   Future<void> deleteCourse(CacheData course) async {
     if (course.userId != userId) throw StateError('缓存不属于当前账号');
-    final items = records(course.cacheType, completed: true)
-        .where(
-          (data) =>
-              data.courseId == course.courseId &&
-              data.courseType == course.courseType,
-        )
-        .toList();
+    final items = completedCourse(
+      course.cacheType,
+      course.courseId ?? '',
+      course.courseType ?? '',
+    );
     for (final data in items) {
       if (course.userId != userId) throw StateError('账号已切换');
       await delete(data.prid);

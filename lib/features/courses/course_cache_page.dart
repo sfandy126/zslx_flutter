@@ -48,6 +48,7 @@ class _CourseCachePageState extends State<CourseCachePage> {
   Future<void> _initialize() async {
     try {
       await _cache.initialize();
+      await _cache.updateCourseMetadata([...args.zbcaches, ...args.lbcaches]);
     } catch (_) {
       if (mounted) MDTotast.error('缓存记录加载失败');
     }
@@ -89,7 +90,8 @@ class _CourseCachePageState extends State<CourseCachePage> {
               'courseType': args.courseType,
               'sectionId': data.id,
               'sectionType': data.type,
-              'sectionCourseId': data.courseId ?? args.courseId,
+              'sectionCourseId':
+                  data.sectionCourseId ?? data.courseId ?? args.courseId,
             },
           );
         }
@@ -119,7 +121,7 @@ class _CourseCachePageState extends State<CourseCachePage> {
           params: {
             'url': data.url,
             'jie_id': data.id,
-            'course_id': data.courseId,
+            'course_id': data.sectionCourseId ?? data.courseId,
             'type': data.type,
           },
         );

@@ -13,7 +13,7 @@ import 'cache_server.dart';
 
 String cacheTypeTitle(CacheType type) =>
     type == CacheType.playback ? '直播回放' : '录播视频';
-String cacheCourseKey(CacheData data) => '${data.courseType}_${data.courseId}';
+String cacheCourseKey(CacheData data) => data.courseKey;
 String cacheSize(int bytes) {
   if (bytes <= 0) return '大小未知';
   if (bytes < 1024) return '$bytes B';
@@ -60,7 +60,7 @@ Future<void> playCached(BuildContext context, CacheData data) async {
           'courseType': data.courseType ?? '',
           'sectionId': data.id,
           'sectionType': data.type,
-          'sectionCourseId': data.courseId ?? '',
+          'sectionCourseId': data.sectionCourseId ?? data.courseId ?? '',
         },
       );
     }
