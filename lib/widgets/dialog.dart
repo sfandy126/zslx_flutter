@@ -97,7 +97,7 @@ class MDDialog extends StatelessWidget {
 
   TextStyle get _titleStyle => TextStyle(
     fontSize: 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     color: AppColors.title,
   );
 
