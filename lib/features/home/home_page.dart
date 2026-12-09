@@ -12,6 +12,7 @@ import '../../widgets/refresh_list_view.dart';
 import '../article/article_card.dart';
 import '../courses/course_card.dart';
 import 'home_alert.dart';
+import 'home_zone.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, this.onOpenNews});
@@ -283,7 +284,10 @@ class _HomePageState extends State<HomePage> {
           },
         ),
         const SizedBox(height: 16),
-        _CategorySection(onTap: _openCourseList),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: HomeZone(columns: data.menu.columns, items: data.menu.items),
+        ),
         if (data.liveCourses.isNotEmpty) _buildLive(data.liveCourses),
         _SectionHeader(
           title: '热门课程',
@@ -932,57 +936,6 @@ class _HomeBannerCarouselState extends State<_HomeBannerCarousel> {
   }
 }
 
-class _CategorySection extends StatelessWidget {
-  const _CategorySection({required this.onTap});
-
-  final ValueChanged<String> onTap;
-
-  static final _icons = {
-    'gk': Assets.images.home.courseGk,
-    'bs': Assets.images.home.courseBs,
-    'ms': Assets.images.home.courseMs,
-    'ydy': Assets.images.home.courseYdy,
-    'zx': Assets.images.home.courseZx,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          for (final (type, title) in courseCardCategories)
-            Expanded(
-              child: InkWell(
-                splashFactory: NoSplash.splashFactory,
-                onTap: () => onTap(type),
-                child: Column(
-                  children: [
-                    _icons[type]!.svg(width: 54, height: 54),
-                    const SizedBox(height: 4),
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: AppColors.title,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.title,
@@ -1156,6 +1109,7 @@ class _HomeData {
     : banners = _items(
         json?['banner'] ?? json?['banner_list'] ?? json?['banners'],
       ).map(_HomeBanner.fromJson).toList(),
+      menu = HomeZoneMenu.fromJson(json?['menu']),
       hotCourses = _items(
         json?['rmk'] ?? json?['rq_course'] ?? json?['hotCourses'],
       ).map(CourseCardData.fromJson).toList(),
@@ -1177,6 +1131,7 @@ class _HomeData {
       ];
 
   final List<_HomeBanner> banners;
+  final HomeZoneMenu menu;
   final List<CourseCardData> hotCourses;
   final List<_HomeLiveCourse> liveCourses;
   final List<(ArticleSummary, String)> news;
