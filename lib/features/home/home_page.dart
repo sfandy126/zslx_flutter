@@ -8,6 +8,7 @@ import '../../router/app_router.dart';
 import '../../services/bjy_server.dart';
 import '../../utils/utils.dart';
 import '../../widgets/page_background.dart';
+import '../../widgets/banner_widget.dart';
 import '../../widgets/refresh_list_view.dart';
 import '../article/article_card.dart';
 import '../courses/course_card.dart';
@@ -115,15 +116,6 @@ class _HomePageState extends State<HomePage> {
     } finally {
       _openingLive = false;
     }
-  }
-
-  void _openWeb(String url) {
-    if (url.isEmpty) return;
-    AppRouter.pushNamed<void>(
-      context,
-      RouterNames.web,
-      queryParameters: {'url': url},
-    );
   }
 
   void _openCourseList([String type = '']) {
@@ -262,36 +254,7 @@ class _HomePageState extends State<HomePage> {
         .toList();
     return Column(
       children: [
-        _HomeBannerCarousel(
-          banners: data.banners,
-          onTap: (banner) {
-            const courseTypes = {'gk', 'bs', 'ms', 'ydy', 'zx'};
-            if (courseTypes.contains(banner.jumpType)) {
-              _openCourseDetail(banner.jumpId, banner.jumpType);
-            } else if (banner.url.isNotEmpty) {
-              _openWeb(banner.url);
-            } else if (banner.jumpType == 'article') {
-              AppRouter.pushNamed<void>(
-                context,
-                RouterNames.articleDetail,
-                queryParameters: {
-                  'url': banner.url,
-                  'special': banner.special,
-                  'id': banner.jumpId,
-                },
-              );
-            } else if (banner.jumpType == 'mini') {
-              AppRouter.pushNamed<void>(
-                context,
-                RouterNames.mini,
-                queryParameters: {
-                  'wx_id': banner.wxId,
-                  'wx_path': banner.wxPath,
-                },
-              );
-            }
-          },
-        ),
+        BannerWidget(banners: data.banners),
         const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -841,110 +804,6 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-class _HomeBannerCarousel extends StatefulWidget {
-  const _HomeBannerCarousel({required this.banners, required this.onTap});
-
-  final List<_HomeBanner> banners;
-  final ValueChanged<_HomeBanner> onTap;
-
-  @override
-  State<_HomeBannerCarousel> createState() => _HomeBannerCarouselState();
-}
-
-class _HomeBannerCarouselState extends State<_HomeBannerCarousel> {
-  int _currentIndex = 0;
-
-  @override
-  void didUpdateWidget(covariant _HomeBannerCarousel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (_currentIndex >= widget.banners.length) _currentIndex = 0;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: LayoutBuilder(
-        builder: (context, constraints) =>
-            _buildBanner(constraints.maxWidth * 0.49),
-      ),
-    );
-  }
-
-  Widget _buildBanner(double height) {
-    if (widget.banners.isEmpty) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          height: height,
-          color: AppColors.white.withValues(alpha: 0.8),
-          alignment: Alignment.center,
-          child: Icon(Icons.image_outlined, size: 42, color: AppColors.grayAAA),
-        ),
-      );
-    }
-
-    return SizedBox(
-      height: height,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          CarouselSlider.builder(
-            itemCount: widget.banners.length,
-            itemBuilder: (context, index, realIndex) {
-              final banner = widget.banners[index];
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => widget.onTap(banner),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: SizedBox.expand(
-                    child: MDNetImage(
-                      imageUrl: banner.imageUrl,
-                      fit: BoxFit.cover,
-                      preserveImageAspectRatio: true,
-                    ),
-                  ),
-                ),
-              );
-            },
-            options: CarouselOptions(
-              height: height,
-              viewportFraction: 1,
-              autoPlay: widget.banners.length > 1,
-              autoPlayInterval: const Duration(seconds: 3),
-              enableInfiniteScroll: widget.banners.length > 1,
-              onPageChanged: (index, reason) {
-                if (mounted) setState(() => _currentIndex = index);
-              },
-            ),
-          ),
-          if (widget.banners.length > 1)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: List.generate(widget.banners.length, (index) {
-                  return Container(
-                    width: 6,
-                    height: 6,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.white.withValues(
-                        alpha: index == _currentIndex ? 1 : 0.5,
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.title,
@@ -1117,7 +976,7 @@ class _HomeData {
   _HomeData.fromJson(Map<String, dynamic>? json)
     : banners = _items(
         json?['banner'] ?? json?['banner_list'] ?? json?['banners'],
-      ).map(_HomeBanner.fromJson).toList(),
+      ).map(BannerData.fromJson).toList(),
       menu = HomeZoneMenu.fromJson(json?['menu']),
       hotCourses = _items(
         json?['rmk'] ?? json?['rq_course'] ?? json?['hotCourses'],
@@ -1139,30 +998,11 @@ class _HomeData {
           ),
       ];
 
-  final List<_HomeBanner> banners;
+  final List<BannerData> banners;
   final HomeZoneMenu menu;
   final List<CourseCardData> hotCourses;
   final List<_HomeLiveCourse> liveCourses;
   final List<(ArticleSummary, String)> news;
-}
-
-class _HomeBanner {
-  _HomeBanner.fromJson(Map<String, dynamic> json)
-    : imageUrl = json.mdStringOr('banner_url'),
-      jumpType = json.mdStringOr('behavior_type'),
-      jumpId = json.mdStringOr('behavior_id'),
-      url = json.mdStringOr('link'),
-      special = json.mdStringOr('special'),
-      wxId = json.mdStringOr('wx_id'),
-      wxPath = json.mdStringOr('wx_path');
-
-  final String imageUrl;
-  final String jumpType;
-  final String jumpId;
-  final String url;
-  final String special;
-  final String wxId;
-  final String wxPath;
 }
 
 Iterable<Map<String, dynamic>> _items(Object? container) {
