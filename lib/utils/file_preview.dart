@@ -6,9 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:native_file_preview/native_file_preview.dart';
 import 'package:path_provider/path_provider.dart';
-
+import 'package:zslx_flutter/utils/utils.dart';
 import '../router/app_router.dart';
-import 'totast.dart';
 
 class FilePreview {
   FilePreview._();
@@ -55,7 +54,7 @@ class FilePreview {
     } on PlatformException catch (error) {
       MDTotast.error(error.message ?? '无法打开文件预览');
     } catch (error) {
-      if (kDebugMode) debugPrint('FilePreview online preview failed: $error');
+      if (kDebugMode) Utils.log('FilePreview online preview failed: $error');
       MDTotast.error('文件预览失败，请稍后重试');
     } finally {
       MDTotast.hideLoading();

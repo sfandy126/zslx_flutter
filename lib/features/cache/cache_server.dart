@@ -6,6 +6,7 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:zslx_flutter/utils/utils.dart';
 
 import '../../services/bjy_server.dart';
 import 'cache_data.dart';
@@ -132,7 +133,7 @@ class CacheServer extends ChangeNotifier {
           }
         }
       } catch (error) {
-        debugPrint('Cache native queue pause: $error');
+        Utils.log('Cache native queue pause: $error');
       }
     }
     if (account._initialized) await _save();
@@ -178,7 +179,7 @@ class CacheServer extends ChangeNotifier {
     _lastProgressWrite = now;
     unawaited(
       _save().catchError((Object error) {
-        debugPrint("Cache progress save failed: $error");
+        Utils.log("Cache progress save failed: $error");
       }),
     );
   }
@@ -276,7 +277,7 @@ class CacheServer extends ChangeNotifier {
           _states[id] = CacheState.paused;
           notifyListeners();
         }
-        debugPrint('Cache queue resume: $error');
+        Utils.log('Cache queue resume: $error');
       }
     }
   }

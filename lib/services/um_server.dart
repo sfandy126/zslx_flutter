@@ -3,8 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:umeng_common_sdk/umeng_common_sdk.dart';
-
-import '../config/app_config.dart';
+import '../utils/utils.dart';
 
 /// 友盟统计 + APM 封装。
 ///
@@ -39,7 +38,7 @@ class UmServer {
         'channel': AppConfig.channelId,
       });
     } catch (error) {
-      debugPrint('友盟预初始化失败：$error');
+      Utils.log('友盟预初始化失败：$error');
     }
   }
 
@@ -55,7 +54,7 @@ class UmServer {
       AppConfig.channelId,
     ).then<void>(
       (_) {},
-      onError: (Object error) => debugPrint('友盟初始化失败：$error'),
+      onError: (Object error) => Utils.log('友盟初始化失败：$error'),
     );
     _installErrorHandlers();
   }
@@ -87,7 +86,7 @@ class UmServer {
     try {
       UmengCommonSdk.onProfileSignIn(userId);
     } catch (error) {
-      debugPrint('友盟账号绑定失败：$error');
+      Utils.log('友盟账号绑定失败：$error');
     }
   }
 
@@ -96,7 +95,7 @@ class UmServer {
     try {
       UmengCommonSdk.onProfileSignOff();
     } catch (error) {
-      debugPrint('友盟解除绑定失败：$error');
+      Utils.log('友盟解除绑定失败：$error');
     }
   }
 
@@ -108,7 +107,7 @@ class UmServer {
     try {
       UmengCommonSdk.onEvent(event, properties);
     } catch (error) {
-      debugPrint('友盟事件上报失败：$error');
+      Utils.log('友盟事件上报失败：$error');
     }
   }
 }

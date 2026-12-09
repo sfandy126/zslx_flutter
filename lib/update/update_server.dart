@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:json_annotation/json_annotation.dart';
 
-import '../network/md_cmd.dart';
-import '../network/md_post.dart';
+import 'package:zslx_flutter/utils/utils.dart';
 import 'update_alert.dart';
 
 part 'update_server.g.dart';
@@ -69,8 +68,8 @@ class UpdateServer {
         await UpdateAlert.show(context, update: update);
       }
     } catch (error, stackTrace) {
-      debugPrint('版本检查失败：$error');
-      debugPrint('$stackTrace');
+      Utils.log('版本检查失败：$error');
+      Utils.log('$stackTrace');
     } finally {
       _checking = false;
     }
