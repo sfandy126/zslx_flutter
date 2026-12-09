@@ -3,23 +3,33 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/bjy_server.dart';
 import 'cache_data.dart';
+import 'download_network_policy.dart';
+import '../../widgets/dialog.dart';
 
 /// 全局下载状态；页面退出后任务继续，完成信息持久保存。
 class CacheServer extends ChangeNotifier {
-  CacheServer._({this._queryTasks, this._pauseTask});
+  CacheServer._({this._queryTasks, this._pauseTask, this._networkPolicy});
   @visibleForTesting
   factory CacheServer.forTesting({
     required Future<List<Task>> Function(String) queryTasks,
     required Future<bool> Function(Task) pauseTask,
-  }) => CacheServer._(queryTasks: queryTasks, pauseTask: pauseTask);
+    DownloadNetworkPolicy? networkPolicy,
+  }) => CacheServer._(
+    queryTasks: queryTasks,
+    pauseTask: pauseTask,
+    networkPolicy: networkPolicy,
+  );
   final Future<List<Task>> Function(String)? _queryTasks;
   final Future<bool> Function(Task)? _pauseTask;
+  final DownloadNetworkPolicy? _networkPolicy;
+  DownloadNetworkPolicy get networkPolicy =>
+      _networkPolicy ?? DownloadNetworkPolicy.instance;
   static final instance = CacheServer._();
   static const _maxConcurrentDownloads = 3;
   Future<void>? _downloadQueueConfiguration;
@@ -254,6 +264,12 @@ class CacheServer extends ChangeNotifier {
       final id = owner.waitingDownloads.first;
       owner.waitingDownloads.remove(id);
       try {
+        if (!await networkPolicy.mayDownload()) {
+          owner._states[id] = CacheState.paused;
+          notifyListeners();
+          await _save(owner);
+          continue;
+        }
         await _resumeRun(id);
       } catch (error) {
         if (_states[id] == CacheState.waiting) {
@@ -284,8 +300,23 @@ class CacheServer extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> resume(String id) async {
+  Future<void> resume(String id, {BuildContext? context}) async {
     final owner = _account;
+    if (!await networkPolicy.mayDownload(
+      confirm: context == null
+          ? null
+          : () async {
+              if (!context.mounted) return false;
+              return MDDialog.show(
+                context,
+                content: '当前为蜂窝网络，下载可能会消耗一定流量，是否继续下载。',
+                buttons: const ['取消', '继续'],
+              );
+            },
+    )) {
+      return;
+    }
+    if (!identical(owner, _account)) return;
     final restart = await _changeDownloads(() async {
       if (!identical(owner, _account) || _switching || userId == null) {
         throw StateError('请先登录');
@@ -619,6 +650,15 @@ class CacheServer extends ChangeNotifier {
       }
       if (data.cacheType == CacheType.video && (url == null || url.isEmpty)) {
         throw StateError('视频地址为空');
+      }
+      if (!await networkPolicy.mayDownload()) {
+        if (!identical(account, _account)) return null;
+        _records[id] = data.copyWith(userId: userId);
+        _states[id] = CacheState.paused;
+        progress.putIfAbsent(id, () => 0);
+        notifyListeners();
+        await _save(account);
+        return null;
       }
       if (prioritize) await _makeDownloadSlot();
       final run = Object();

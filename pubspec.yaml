@@ -44,6 +44,7 @@ dependencies:
   rxdart: ^0.28.0
   #网络请求
   dio: ^5.11.0
+  connectivity_plus: ^7.3.2
   crypto: ^3.0.0
   #状态管理
   provider: ^6.1.5

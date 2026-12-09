@@ -108,7 +108,7 @@ class _CourseCachePageState extends State<CourseCachePage> {
     }
     if (_cache.state(id) == CacheState.paused) {
       try {
-        await _cache.resume(id);
+        await _cache.resume(id, context: context);
       } catch (_) {
         if (mounted) MDTotast.error('恢复下载失败，请稍后重试');
       }

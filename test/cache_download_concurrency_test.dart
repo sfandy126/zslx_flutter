@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:zslx_flutter/features/cache/download_network_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zslx_flutter/features/cache/cache_data.dart';
@@ -45,6 +47,9 @@ void main() {
     final server = CacheServer.forTesting(
       queryTasks: (_) async => [],
       pauseTask: (_) async => true,
+      networkPolicy: DownloadNetworkPolicy(
+        network: () async => [ConnectivityResult.wifi],
+      ),
     );
     await server.bindUser(userId);
     final ids = videos.map((video) => video.prid).toList();
@@ -113,6 +118,9 @@ void main() {
     final server = CacheServer.forTesting(
       queryTasks: (_) async => [],
       pauseTask: (_) async => true,
+      networkPolicy: DownloadNetworkPolicy(
+        network: () async => [ConnectivityResult.wifi],
+      ),
     );
     await server.bindUser(userId);
     final ids = videos.map((video) => video.prid).toList();
