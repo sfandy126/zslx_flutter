@@ -1,3 +1,5 @@
+import 'package:zslx_flutter/router/wx_mini.dart';
+
 import '../features/cache/cache_data.dart';
 import '../features/cache/cache_sets_page.dart';
 import '../features/cache/cache_end_page.dart';
@@ -93,7 +95,8 @@ enum RouterNames {
   setup,
   wallet,
   walletOrder,
-  about;
+  about,
+  mini;
 
   String get routeName => name;
 }
@@ -105,6 +108,12 @@ class AppRouter {
     Map<String, String> queryParameters = const {},
     Object? extra,
   }) {
+    if (name == RouterNames.mini) {
+      final wxId = queryParameters['wx_id'] ?? '';
+      final wxPath = queryParameters['wx_path'] ?? '';
+      WxMini.openWxMini(wxId, wxPath);
+      return Future.value(null);
+    }
     return GoRouter.of(context).pushNamed<T>(
       name.routeName,
       queryParameters: queryParameters,

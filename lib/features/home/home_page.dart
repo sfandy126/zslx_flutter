@@ -280,6 +280,15 @@ class _HomePageState extends State<HomePage> {
                   'id': banner.jumpId,
                 },
               );
+            } else if (banner.jumpType == 'mini') {
+              AppRouter.pushNamed<void>(
+                context,
+                RouterNames.mini,
+                queryParameters: {
+                  'wx_id': banner.wxId,
+                  'wx_path': banner.wxPath,
+                },
+              );
             }
           },
         ),
@@ -1143,13 +1152,17 @@ class _HomeBanner {
       jumpType = json.mdStringOr('behavior_type'),
       jumpId = json.mdStringOr('behavior_id'),
       url = json.mdStringOr('link'),
-      special = json.mdStringOr('special');
+      special = json.mdStringOr('special'),
+      wxId = json.mdStringOr('wx_id'),
+      wxPath = json.mdStringOr('wx_path');
 
   final String imageUrl;
   final String jumpType;
   final String jumpId;
   final String url;
   final String special;
+  final String wxId;
+  final String wxPath;
 }
 
 Iterable<Map<String, dynamic>> _items(Object? container) {
