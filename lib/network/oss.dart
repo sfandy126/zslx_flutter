@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_oss_aliyun/flutter_oss_aliyun.dart' as aliyun;
 import 'package:path_provider/path_provider.dart';
-import 'md_post.dart';
+import 'package:zslx_flutter/utils/utils.dart';
 
 enum MDOssTaskState { waiting, compressing, uploading, success, failed }
 
@@ -150,7 +150,7 @@ class MDOss {
         progress(List.unmodifiable(tasks));
       } catch (_) {
         // UI 回调异常不能中断上传，也不能把已上传的图片误报为失败。
-        debugPrint('OSS 上传进度回调异常');
+        Utils.log('OSS 上传进度回调异常');
       }
     }
 
@@ -258,7 +258,7 @@ class MDOss {
       try {
         await directory?.delete(recursive: true);
       } catch (_) {
-        debugPrint('OSS 临时图片清理失败');
+        Utils.log('OSS 临时图片清理失败');
       }
     }
     return MDOssResult(tasks);
@@ -283,7 +283,7 @@ class MDOss {
       try {
         progress(task);
       } catch (_) {
-        debugPrint('OSS 文件上传进度回调异常');
+        Utils.log('OSS 文件上传进度回调异常');
       }
     }
 

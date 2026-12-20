@@ -46,6 +46,22 @@ class $AssetsImagesGen {
 class $AssetsImagesCourseGen {
   const $AssetsImagesCourseGen();
 
+  /// File path: assets/images/course/cache_completed.svg
+  SvgGenImage get cacheCompleted =>
+      const SvgGenImage('assets/images/course/cache_completed.svg');
+
+  /// File path: assets/images/course/cache_downloading.svg
+  SvgGenImage get cacheDownloading =>
+      const SvgGenImage('assets/images/course/cache_downloading.svg');
+
+  /// File path: assets/images/course/cache_failed.svg
+  SvgGenImage get cacheFailed =>
+      const SvgGenImage('assets/images/course/cache_failed.svg');
+
+  /// File path: assets/images/course/cache_ready.svg
+  SvgGenImage get cacheReady =>
+      const SvgGenImage('assets/images/course/cache_ready.svg');
+
   /// File path: assets/images/course/dateEmpty.svg
   SvgGenImage get dateEmpty =>
       const SvgGenImage('assets/images/course/dateEmpty.svg');
@@ -103,6 +119,10 @@ class $AssetsImagesCourseGen {
 
   /// List of all assets
   List<SvgGenImage> get values => [
+    cacheCompleted,
+    cacheDownloading,
+    cacheFailed,
+    cacheReady,
     dateEmpty,
     fileDocx,
     fileFolder,
@@ -123,26 +143,6 @@ class $AssetsImagesCourseGen {
 class $AssetsImagesHomeGen {
   const $AssetsImagesHomeGen();
 
-  /// File path: assets/images/home/courseBs.svg
-  SvgGenImage get courseBs =>
-      const SvgGenImage('assets/images/home/courseBs.svg');
-
-  /// File path: assets/images/home/courseGk.svg
-  SvgGenImage get courseGk =>
-      const SvgGenImage('assets/images/home/courseGk.svg');
-
-  /// File path: assets/images/home/courseMs.svg
-  SvgGenImage get courseMs =>
-      const SvgGenImage('assets/images/home/courseMs.svg');
-
-  /// File path: assets/images/home/courseYdy.svg
-  SvgGenImage get courseYdy =>
-      const SvgGenImage('assets/images/home/courseYdy.svg');
-
-  /// File path: assets/images/home/courseZx.svg
-  SvgGenImage get courseZx =>
-      const SvgGenImage('assets/images/home/courseZx.svg');
-
   /// File path: assets/images/home/homeLogo.svg
   SvgGenImage get homeLogo =>
       const SvgGenImage('assets/images/home/homeLogo.svg');
@@ -155,16 +155,7 @@ class $AssetsImagesHomeGen {
   SvgGenImage get zsHot => const SvgGenImage('assets/images/home/zs_hot.svg');
 
   /// List of all assets
-  List<SvgGenImage> get values => [
-    courseBs,
-    courseGk,
-    courseMs,
-    courseYdy,
-    courseZx,
-    homeLogo,
-    zsFnLive,
-    zsHot,
-  ];
+  List<SvgGenImage> get values => [homeLogo, zsFnLive, zsHot];
 }
 
 class $AssetsImagesLaunchGen {
@@ -191,6 +182,14 @@ class $AssetsImagesMineGen {
   /// File path: assets/images/mine/zs_fn_appointments.svg
   SvgGenImage get zsFnAppointments =>
       const SvgGenImage('assets/images/mine/zs_fn_appointments.svg');
+
+  /// File path: assets/images/mine/zs_fn_cache_playback.svg
+  SvgGenImage get zsFnCachePlayback =>
+      const SvgGenImage('assets/images/mine/zs_fn_cache_playback.svg');
+
+  /// File path: assets/images/mine/zs_fn_cache_video.svg
+  SvgGenImage get zsFnCacheVideo =>
+      const SvgGenImage('assets/images/mine/zs_fn_cache_video.svg');
 
   /// File path: assets/images/mine/zs_fn_feedback.svg
   SvgGenImage get zsFnFeedback =>
@@ -233,6 +232,8 @@ class $AssetsImagesMineGen {
     carama,
     defaultProfile,
     zsFnAppointments,
+    zsFnCachePlayback,
+    zsFnCacheVideo,
     zsFnFeedback,
     zsFnHistory,
     zsFnMaterials,

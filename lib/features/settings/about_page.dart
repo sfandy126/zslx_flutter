@@ -120,11 +120,11 @@ class _HeadCell extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            '遴选好帮手',
+            AppConfig.appName,
             style: TextStyle(
               color: AppColors.black,
-              fontSize: 14,
-              fontWeight: .w500,
+              fontSize: 18,
+              fontWeight: .w600,
               decoration: TextDecoration.none,
               decorationColor: AppColors.transparent,
             ),

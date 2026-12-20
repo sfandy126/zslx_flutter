@@ -8,6 +8,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../router/app_router.dart';
 import '../../utils/utils.dart';
 import '../../widgets/dialog.dart';
+import '../cache/download_network_policy.dart';
 
 class SetupPage extends StatefulWidget {
   const SetupPage({super.key});
@@ -33,6 +34,10 @@ class _SetupPageState extends State<SetupPage> {
 
   @override
   Widget build(BuildContext context) {
+    final platform = Theme.of(context).platform;
+    final cupertinoSwitch =
+        platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
+    final trackSize = cupertinoSwitch ? const Size(51, 31) : const Size(52, 32);
     return AnimatedBuilder(
       animation: _viewModel,
       builder: (context, child) {
@@ -48,9 +53,48 @@ class _SetupPageState extends State<SetupPage> {
                   _ListCell(
                     item: items[i],
                     isFirst: i == 0,
-                    isLast: i == items.length - 1,
+                    isLast: false,
                     onTap: () => _handleTap(items[i]),
                   ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Material(
+                    color: AppColors.white,
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '允许网络网络下载视频',
+                              style: TextStyle(
+                                color: AppColors.title,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                          Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.diagonal3Values(
+                              42 / trackSize.width,
+                              24 / trackSize.height,
+                              1,
+                            ),
+                            transformHitTests: false,
+                            child: Switch.adaptive(
+                              value: _viewModel.allowCellular,
+                              activeTrackColor: AppColors.theme,
+                              onChanged: _viewModel.setAllowCellular,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
                 if (_viewModel.isLoggedIn) _OutCell(onTap: _handleLogout),
               ],
             ),
@@ -110,6 +154,25 @@ class SetupItem {
 class SetupViewModel extends ChangeNotifier {
   SetupViewModel() {
     MDUser.defualt.addListener(_handleUserChanged);
+    DownloadNetworkPolicy.instance.addListener(_handleUserChanged);
+    _loadDownloadSettings();
+  }
+
+  bool get allowCellular => DownloadNetworkPolicy.instance.allowed;
+  Future<void> _loadDownloadSettings() async {
+    try {
+      await DownloadNetworkPolicy.instance.load();
+    } catch (_) {
+      MDTotast.error('下载设置加载失败');
+    }
+  }
+
+  Future<void> setAllowCellular(bool value) async {
+    try {
+      await DownloadNetworkPolicy.instance.setAllowed(value);
+    } catch (_) {
+      MDTotast.error('下载设置保存失败');
+    }
   }
 
   MDUser get user => MDUser.defualt;
@@ -188,6 +251,7 @@ class SetupViewModel extends ChangeNotifier {
   @override
   void dispose() {
     MDUser.defualt.removeListener(_handleUserChanged);
+    DownloadNetworkPolicy.instance.removeListener(_handleUserChanged);
     super.dispose();
   }
 }

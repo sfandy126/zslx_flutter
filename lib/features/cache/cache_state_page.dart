@@ -61,7 +61,9 @@ class CacheStatePage extends StatelessWidget {
                   // 下载 Future 在整节完成后才结束，交互不阻塞列表。
                   unawaited(
                     cacheAction(
-                      () => downloading ? server.pause(id) : server.resume(id),
+                      () => downloading
+                          ? server.pause(id)
+                          : server.resume(id, context: context),
                     ),
                   );
                 },

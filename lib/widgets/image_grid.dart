@@ -4,11 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../network/oss.dart';
-import '../utils/app_colors.dart';
-import '../utils/totast.dart';
+import 'package:zslx_flutter/utils/utils.dart';
 import 'image_picker.dart';
 import 'image_preview.dart';
-import 'network_image.dart';
 
 /// 单张图片的上传状态
 enum MDImageUploadState {
@@ -370,7 +368,7 @@ class _MDImageGridState extends State<MDImageGrid> {
       if (paths.isEmpty) return;
       await _controller.addPaths(paths);
     } catch (error) {
-      debugPrint('选择图片失败：$error');
+      Utils.log('选择图片失败：$error');
       MDTotast.error('打开相册失败，请重试');
     } finally {
       _picking = false;
