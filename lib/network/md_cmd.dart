@@ -1,4 +1,15 @@
 enum MDCmd {
+  // 刷题
+  practiceHome('oq/v1/home'),
+  practiceSessions('oq/v1/sessions/list'),
+  practiceWrongList('oq/v1/wrong/list'),
+  practiceFavorites('oq/v1/favorites/list'),
+  practiceStart('oq/v1/sessions/start'),
+  practiceView('oq/v1/sessions/view'),
+  practiceAnswer('oq/v1/sessions/answer'),
+  practiceFinish('oq/v1/sessions/finish'),
+  practiceSetFavorite('oq/v1/favorites/set'),
+
   // v3
   articleFavorite('add_news_collection'), // add_news_collection
   articleNewsCate('news_cate'),
@@ -11,7 +22,7 @@ enum MDCmd {
   // v2
   thirdLogin('zs_third_login'), // third_login
   bindThird('zs_bind_third'), // new_bind_third
-  bindMobile('zs_bind_mobile'),// bind_mobile
+  bindMobile('zs_bind_mobile'), // bind_mobile
   bindGuest('zs_bind_guest'), // bind_mobile_yk
   thirdSiqt('zs_third_siqt'), // third_login_siqt
   popUp('zs_pop_up'), // pop_up

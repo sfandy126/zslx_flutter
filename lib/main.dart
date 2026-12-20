@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:provider/provider.dart';
+
 import '/utils/utils.dart';
+import 'features/practice/practice_progress.dart';
 import 'features/pay/storekit.dart';
 import 'router/app_router.dart';
 import 'services/history/history_server.dart';
@@ -50,7 +53,17 @@ class MyApp extends StatelessWidget {
       builder: EasyLoading.init(
         builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.dark,
-          child: child ?? const SizedBox.shrink(),
+          child: ChangeNotifierProvider.value(
+            value: MDUser.defualt,
+            child: ChangeNotifierProxyProvider<MDUser, PracticeProgress>(
+              create: (_) => PracticeProgress(MDUser.defualt.uid),
+              update: (_, user, previous) =>
+                  previous != null && previous.uid == user.uid
+                  ? previous
+                  : PracticeProgress(user.uid),
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
         ),
       ),
     );

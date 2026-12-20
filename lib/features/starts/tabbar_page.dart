@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../practice/practice_home_page.dart';
 import '../article/article_page.dart';
 
 import 'package:flutter/material.dart';
@@ -22,14 +23,16 @@ class _TabbarPageState extends State<TabbarPage> {
   late final List<Widget> _pages = [
     HomePage(onOpenNews: () => setState(() => _selectedIndex = 1)),
     const ArticlePage(),
+    const SizedBox.shrink(),
     const CourseLearnPage(),
-    MinePage(onOpenCourses: () => setState(() => _selectedIndex = 2)),
+    MinePage(onOpenCourses: () => setState(() => _selectedIndex = 3)),
   ];
 
   final List<_TabItem> _tabItems = [
     for (final item in [
       ('首页', 'home'),
       ('资讯', 'news'),
+      ('刷题', 'practice'),
       ('听课', 'study'),
       ('我的', 'my'),
     ])
@@ -64,41 +67,58 @@ class _TabbarPageState extends State<TabbarPage> {
           type: BottomNavigationBarType.fixed,
           backgroundColor: AppColors.white,
           currentIndex: _selectedIndex,
-          onTap: (index) => setState(() => _selectedIndex = index),
+          onTap: (index) => setState(() {
+            if (index == 2) _pages[index] = const PracticeHomePage();
+            _selectedIndex = index;
+          }),
           selectedItemColor: AppColors.theme,
           unselectedItemColor: AppColors.title,
-          items: _tabItems
-              .map(
-                (item) => BottomNavigationBarItem(
-                  icon: SizedBox(
-                    width: 56,
-                    height: 30,
-                    child: Center(
-                      child: SvgPicture.asset(
-                        item.normalIcon,
-                        width: 24,
-                        height: 24,
-                      ),
+          items: _tabItems.map((item) {
+            if (item.label == '刷题') {
+              return BottomNavigationBarItem(
+                label: item.label,
+                icon: SizedBox(
+                  width: 56,
+                  height: 30,
+                  child: OverflowBox(
+                    maxHeight: 40,
+                    child: Transform.translate(
+                      offset: const Offset(0, -4),
+                      child: SvgPicture.asset(item.selectedIcon, height: 38),
                     ),
                   ),
-                  activeIcon: Container(
-                    width: 56,
-                    height: 30,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.lightTheme,
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    child: SvgPicture.asset(
-                      item.selectedIcon,
-                      width: 24,
-                      height: 24,
-                    ),
-                  ),
-                  label: item.label,
                 ),
-              )
-              .toList(),
+              );
+            }
+            return BottomNavigationBarItem(
+              icon: SizedBox(
+                width: 56,
+                height: 30,
+                child: Center(
+                  child: SvgPicture.asset(
+                    item.normalIcon,
+                    width: 24,
+                    height: 24,
+                  ),
+                ),
+              ),
+              activeIcon: Container(
+                width: 56,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.lightTheme,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: SvgPicture.asset(
+                  item.selectedIcon,
+                  width: 24,
+                  height: 24,
+                ),
+              ),
+              label: item.label,
+            );
+          }).toList(),
         ),
       ),
     );

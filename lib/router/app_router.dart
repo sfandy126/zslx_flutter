@@ -44,6 +44,10 @@ import '../features/settings/feedback_page.dart';
 import '../features/settings/about_page.dart';
 import '../features/settings/setup_page.dart';
 import '../features/starts/start_page.dart';
+import '../features/practice/practice_error_page.dart';
+import '../features/practice/practice_favorite_page.dart';
+import '../features/practice/practice_history_page.dart';
+import '../features/practice/practice_session_page.dart';
 import '../features/starts/tabbar_page.dart';
 import '../features/video/video_page.dart';
 import '../features/wallet/wallet_order.dart';
@@ -54,6 +58,10 @@ import 'not_found_page.dart';
 enum RouterNames {
   home,
   main,
+  practiceSession,
+  practiceHistory,
+  practiceError,
+  practiceFavorite,
   login,
   forgotPassword,
   info,
@@ -170,6 +178,44 @@ class AppRouter {
         name: RouterNames.main.routeName,
         pageBuilder: (context, state) =>
             _platformPage(key: state.pageKey, child: const TabbarPage()),
+      ),
+      GoRoute(
+        path: '/practice/list',
+        name: RouterNames.practiceHistory.routeName,
+        pageBuilder: (_, state) => _platformPage(
+          key: state.pageKey,
+          child: const PracticeHistoryPage(),
+        ),
+      ),
+      GoRoute(
+        path: '/practice/wrong',
+        name: RouterNames.practiceError.routeName,
+        pageBuilder: (_, state) => _platformPage(
+          key: state.pageKey,
+          child: PracticeErrorPage(
+            study: state.uri.queryParameters['mode'] == 'study',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/practice/favorite',
+        name: RouterNames.practiceFavorite.routeName,
+        pageBuilder: (_, state) => _platformPage(
+          key: state.pageKey,
+          child: PracticeFavoritePage(
+            study: state.uri.queryParameters['mode'] == 'study',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/practice/session',
+        name: RouterNames.practiceSession.routeName,
+        pageBuilder: (_, state) => _platformPage(
+          key: state.pageKey,
+          child: PracticeSessionPage(
+            params: state.extra as Map<String, dynamic>,
+          ),
+        ),
       ),
       GoRoute(
         path: '/login',

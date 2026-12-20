@@ -1,5 +1,6 @@
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:zslx_flutter/gen/assets.gen.dart';
 
 class MDNetImage extends StatelessWidget {
@@ -10,6 +11,7 @@ class MDNetImage extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.preserveImageAspectRatio = false,
     this.borderRadius = BorderRadius.zero,
+    this.fallback,
     this.isAvatar = false,
     super.key,
   });
@@ -22,14 +24,30 @@ class MDNetImage extends StatelessWidget {
   final BoxFit fit;
   final bool preserveImageAspectRatio;
   final BorderRadiusGeometry borderRadius;
+  final Widget? fallback;
   final bool isAvatar;
 
   @override
   Widget build(BuildContext context) {
     final url = imageUrl.trim();
-    final placeholder = isAvatar
-        ? Assets.images.mine.defaultProfile.svg()
-        : const ColoredBox(color: _placeholderColor);
+    final placeholder =
+        fallback ??
+        (isAvatar
+            ? Assets.images.mine.defaultProfile.svg()
+            : const ColoredBox(color: _placeholderColor));
+    if (Uri.tryParse(url)?.path.toLowerCase().endsWith('.svg') == true) {
+      return ClipRRect(
+        borderRadius: borderRadius,
+        child: SvgPicture.network(
+          url,
+          width: width,
+          height: height,
+          fit: fit,
+          placeholderBuilder: (_) => placeholder,
+          errorBuilder: (_, _, _) => placeholder,
+        ),
+      );
+    }
 
     final image = url.isEmpty
         ? SizedBox(width: width, height: height, child: placeholder)

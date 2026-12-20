@@ -13,7 +13,9 @@ class MDResult {
   final String? msg;
   final Map<String, dynamic>? data;
 
-  const MDResult(this.state, {this.msg, this.data});
+  final String? code;
+
+  const MDResult(this.state, {this.msg, this.data, this.code});
 
   bool get isSuccess => state == .success;
 }
@@ -186,7 +188,11 @@ class MDPost {
             data: mdSafeToDict(result.data),
           );
         case -1:
-          return MDResult(.failed, msg: message ?? 'ERROR：数据返回错误');
+          return MDResult(
+            .failed,
+            msg: message ?? 'ERROR：数据返回错误',
+            code: result.code,
+          );
         default:
           return MDResult(
             .failed,
@@ -197,7 +203,11 @@ class MDPost {
       Utils.log(
         '❌send_cmd = ${cmd.value} ❌ERROR = ${error.response?.data ?? error}',
       );
-      return MDResult(.failed, msg: _dioErrorMessage(error));
+      return MDResult(
+        .failed,
+        msg: _dioErrorMessage(error),
+        code: error.response?.statusCode == HttpStatus.conflict ? '409' : null,
+      );
     } catch (error) {
       Utils.log('❌send_cmd = ${cmd.value} ❌解析错误 = $error');
       return const MDResult(.failed, msg: 'ERROR：解析错误');
@@ -261,8 +271,9 @@ class _ApiResponse {
   final int status;
   final String? msg;
   final Object? data;
+  final String? code;
 
-  const _ApiResponse({required this.status, this.msg, this.data});
+  const _ApiResponse({required this.status, this.msg, this.data, this.code});
 
   /// 普通接口返回 status/msg/data，内购接口返回 code/message/res
   factory _ApiResponse.fromJson(dynamic response, {required bool isIap}) {
@@ -278,6 +289,7 @@ class _ApiResponse {
     }
     return _ApiResponse(
       status: _toInt(json['status'], -1),
+      code: json['code']?.toString(),
       msg: json['msg']?.toString(),
       data: json['data'],
     );

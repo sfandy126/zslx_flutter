@@ -82,6 +82,7 @@ class RefreshListView<T> extends StatefulWidget {
     this.retryText = '重新加载',
     this.padding,
     this.header,
+    this.noMoreView,
     this.emptyBuilder,
     this.showDividers = false,
     this.enableLoadMore = true,
@@ -128,6 +129,7 @@ class RefreshListView<T> extends StatefulWidget {
 
   /// 列表顶部的固定内容，始终位于数据和状态视图之前。
   final Widget? header;
+  final Widget? noMoreView;
 
   /// 空数据或未登录时的自定义内容。
   final Widget Function(BuildContext context)? emptyBuilder;
@@ -387,19 +389,20 @@ class RefreshListViewState<T> extends State<RefreshListView<T>> {
           if (hasStateView) return stateView;
           final itemIndex = index - (hasHeader ? 1 : 0);
           if (hasNoMoreView && itemIndex == _items.length) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Center(
-                child: Text(
-                  '没有更多',
-                  style: TextStyle(
-                    color: AppColors.content,
-                    fontSize: 13,
-                    decoration: TextDecoration.none,
+            return widget.noMoreView ??
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: Text(
+                      '没有更多',
+                      style: TextStyle(
+                        color: AppColors.content,
+                        fontSize: 13,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            );
+                );
           }
           return widget.itemBuilder(context, _items[itemIndex], itemIndex);
         },

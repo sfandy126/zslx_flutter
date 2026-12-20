@@ -4,6 +4,17 @@ import 'package:zslx_flutter/extensions/color_extensions.dart';
 /// 颜色工具类, 通用颜色全部放在此处，仅有单个页面使用的颜色放在对应页面中
 class AppColors {
   AppColors._();
+  static const practiceInk = Color(0xff203c59);
+  static const practiceMuted = Color(0xff6b829e);
+  static const practiceStudy = Color(0xff00877b);
+  static const practiceHintBackground = Color(0xfff0faf9);
+  static const practiceHintText = Color(0xff1d6f6d);
+  static const practiceBlue = Color(0xff1864f6);
+  static const practiceGold = Color(0xffffd450);
+  static const practiceCream = Color(0xfffff8bc);
+  static const practiceBrown = Color(0xff563507);
+  static const practicePink = Color(0xfffa5580);
+  static const practiceRose = Color(0xffffe9ef);
 
   /// 主色系 等同于 Theme.of(context).primaryColor
   static final Color theme = HexColor.fromHex('#287AF1');

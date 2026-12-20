@@ -43,6 +43,8 @@ dependencies:
   # https://github.com/ReactiveX/rxdart
   rxdart: ^0.28.0
   #网络请求
+  html: ^0.15.7
+  uuid: ^4.6.0
   dio: ^5.11.0
   crypto: ^3.0.0
   #状态管理
@@ -183,6 +185,7 @@ flutter:
     - assets/images/public/
     - assets/images/tabbar/
     - assets/images/launch/
+    - assets/images/practice/
     - assets/images/home/
     - assets/images/course/
 
