@@ -256,14 +256,20 @@ void main() {
     expect(find.text('单选题'), findsOneWidget);
   });
 
-  testWidgets('一二级分类缺少图标地址时使用浅灰色文档图标', (tester) async {
+  testWidgets('一二级分类缺少图标地址时使用纯浅灰色圆角块', (tester) async {
     await mount(tester, home: true);
     await tap(tester, '资料分析');
-    final icons = tester
-        .widgetList<Icon>(find.byIcon(Icons.description_outlined))
-        .toList();
-    expect(icons.length, 2);
-    expect(icons.every((i) => i.color == AppColors.grayAAA), true);
+    for (final size in [40.0, 22.0]) {
+      final placeholder = find.byWidgetPredicate(
+        (widget) =>
+            widget is Container &&
+            widget.child == null &&
+            widget.constraints == BoxConstraints.tight(Size.square(size)) &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).color == AppColors.border,
+      );
+      expect(placeholder, findsOneWidget);
+    }
   });
 
   testWidgets('恢复已有场次并使用最新版本提交单选题', (tester) async {

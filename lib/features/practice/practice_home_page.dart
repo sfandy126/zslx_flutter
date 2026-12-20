@@ -437,12 +437,7 @@ class _HomeState extends State<_Home> {
       return Container(
         width: size,
         height: size,
-        decoration: box(color: AppColors.liveCoverBorder, radius: size * .28),
-        child: Icon(
-          Icons.description_outlined,
-          size: size * .62,
-          color: AppColors.grayAAA,
-        ),
+        decoration: box(color: AppColors.border, radius: size * .28),
       );
     }
     return MDNetImage(
