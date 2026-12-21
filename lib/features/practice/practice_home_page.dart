@@ -451,22 +451,36 @@ class _HomeState extends State<_Home> {
 
   Widget subRow(Map<String, dynamic> c) => tap(
     () => start(c),
-    SizedBox(
-      height: 48,
+    Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           icon(c, small: true),
           const SizedBox(width: 7),
-          Expanded(child: label(c.mdStringOr('name'), 13)),
-          label(
-            '${c.mdIntOr('completed')} / ${c['total']} 题',
-            12,
-            color: muted,
-            bold: false,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                label(c.mdStringOr('name'), 13),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Expanded(
+                      child: label(
+                        '${c.mdIntOr('completed')} / ${c.mdIntOr('total')} 题',
+                        12,
+                        color: muted,
+                        bold: false,
+                      ),
+                    ),
+                    label(action(c, sub: true), 13, color: blue),
+                    const Icon(Icons.chevron_right, size: 16, color: blue),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(width: 14),
-          label(action(c, sub: true), 13, color: blue),
-          const Icon(Icons.chevron_right, size: 16, color: blue),
         ],
       ),
     ),
@@ -511,7 +525,7 @@ class _HomeState extends State<_Home> {
                                   Flexible(
                                     child: label(
                                       c.mdStringOr('name'),
-                                      16,
+                                      15,
                                       color: active ? blue : ink,
                                     ),
                                   ),
@@ -551,18 +565,24 @@ class _HomeState extends State<_Home> {
                 const SizedBox(width: 5),
                 tap(
                   () => start(c),
-                  Container(
-                    width: 76,
-                    height: 33,
-                    alignment: Alignment.center,
-                    decoration: box(
-                      color: primary ? blue : AppColors.blueWhite,
-                      radius: 18,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 3,
+                      vertical: 1.5,
                     ),
-                    child: label(
-                      action(c),
-                      13,
-                      color: primary ? Colors.white : blue,
+                    child: Container(
+                      width: 70,
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: box(
+                        color: primary ? blue : AppColors.blueWhite,
+                        radius: 15,
+                      ),
+                      child: label(
+                        action(c),
+                        12,
+                        color: primary ? Colors.white : blue,
+                      ),
                     ),
                   ),
                 ),

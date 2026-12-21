@@ -256,9 +256,24 @@ void main() {
     expect(find.text('单选题'), findsOneWidget);
   });
 
-  testWidgets('一二级分类缺少图标地址时使用纯浅灰色圆角块', (tester) async {
+  testWidgets('专项分类字号、二级题数对齐和浅灰色占位图', (tester) async {
     await mount(tester, home: true);
     await tap(tester, '资料分析');
+    final parent = find.text('资料分析').last;
+    final buttons = find.text('开始做题');
+    expect(tester.widget<Text>(parent).style?.fontSize, 15);
+    expect(
+      tester
+          .widget<Text>(buttons.at(buttons.evaluate().length - 2))
+          .style
+          ?.fontSize,
+      12,
+    );
+    final title = tester.getTopLeft(find.text('图表分析'));
+    final count = find.text('0 / 4 题');
+    expect(tester.getTopLeft(count).dx, title.dx);
+    expect(tester.getTopLeft(count).dy, greaterThan(title.dy));
+    expect(tester.getCenter(buttons.last).dy, tester.getCenter(count).dy);
     for (final size in [40.0, 22.0]) {
       final placeholder = find.byWidgetPredicate(
         (widget) =>
@@ -269,6 +284,12 @@ void main() {
             (widget.decoration as BoxDecoration).color == AppColors.border,
       );
       expect(placeholder, findsOneWidget);
+      if (size == 22) {
+        expect(
+          tester.getCenter(placeholder).dy,
+          closeTo((title.dy + tester.getBottomLeft(count).dy) / 2, 1),
+        );
+      }
     }
   });
 
