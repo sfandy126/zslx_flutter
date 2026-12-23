@@ -24,7 +24,7 @@ enum MDEnv {
   /// 当前使用的环境
   static MDEnv get current {
     if (kDebugMode) {
-      return .test;
+      return .product;
     }
     return .product;
   }
