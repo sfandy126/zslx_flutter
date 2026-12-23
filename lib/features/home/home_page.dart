@@ -63,7 +63,7 @@ class _HomePageState extends State<HomePage> {
     _hasLoadedHome = true;
     final resultFuture = MDPost.sendApiSession(
       cmd: .home,
-      params: {'include_news': 1, 'include_live': 1},
+      params: {'include_news': 1, 'include_live': 1, 'include_menu': 1},
     );
     if (shouldRefreshAlerts) {
       await Future.wait<void>([
