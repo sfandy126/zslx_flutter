@@ -124,14 +124,22 @@ class _HomeZoneState extends State<HomeZone> {
   Widget build(BuildContext context) {
     if (widget.items.isEmpty) return const SizedBox.shrink();
     final rows = widget.items.length > _columns ? 2 : 1;
-    final tileHeight =
-        54 + 4 + MediaQuery.textScalerOf(context).scale(13) * 1.4 * 2 + 12;
+    const iconSize = 44.0;
+    const labelGap = 2.0;
+    const fontSize = 12.0;
+    const lineHeight = 1.25;
+    const maxLines = 2;
+    // 单行标题下方的留白也用于容纳换行，避免额外叠加行距。
+    final lineExtent =
+        (MediaQuery.textScalerOf(context).scale(fontSize) * lineHeight)
+            .ceilToDouble();
+    final tileHeight = iconSize + labelGap + lineExtent * maxLines;
     return Material(
       color: AppColors.white,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.fromLTRB(4, 10, 4, 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -173,23 +181,23 @@ class _HomeZoneState extends State<HomeZone> {
                           children: [
                             MDNetImage(
                               imageUrl: iconUrl,
-                              width: 54,
-                              height: 54,
+                              width: iconSize,
+                              height: iconSize,
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: labelGap),
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 2,
                               ),
                               child: Text(
                                 item.title ?? '',
-                                maxLines: 2,
+                                maxLines: maxLines,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: AppColors.title,
-                                  fontSize: 13,
-                                  height: 1.4,
+                                  fontSize: fontSize,
+                                  height: lineHeight,
                                   fontWeight: FontWeight.w400,
                                 ),
                               ),
