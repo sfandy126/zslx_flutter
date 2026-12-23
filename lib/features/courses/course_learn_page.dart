@@ -1449,7 +1449,7 @@ enum _LiveState {
   expired('已过期'),
   notStarted('未开始'),
   aboutToStart('即将开始'),
-  live('直播中'),
+  live('正在直播'),
   playback('直播回放'),
   ended('已结束');
 
