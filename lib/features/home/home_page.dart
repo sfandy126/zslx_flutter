@@ -258,7 +258,11 @@ class _HomePageState extends State<HomePage> {
         const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: HomeZone(columns: data.menu.columns, items: data.menu.items),
+          child: HomeZone(
+            columns: data.menu.columns,
+            maxLines: data.menu.maxLines,
+            items: data.menu.items,
+          ),
         ),
         if (data.liveCourses.isNotEmpty) _buildLive(data.liveCourses),
         _SectionHeader(
