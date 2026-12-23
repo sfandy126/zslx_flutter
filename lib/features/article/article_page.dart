@@ -173,7 +173,7 @@ class _ArticlePageState extends State<ArticlePage> {
                   onPressed: () =>
                       AppRouter.pushNamed<void>(context, RouterNames.search),
                   icon: const Icon(Icons.search),
-                  label: const Text('搜索公告、真题和学习资料'),
+                  label: const Text('搜索题目、资讯、课程'),
                   style: OutlinedButton.styleFrom(
                     alignment: Alignment.centerLeft,
                     minimumSize: const Size.fromHeight(44),

@@ -7,19 +7,19 @@ class ZoneData {
   const ZoneData({
     this.actionType,
     this.title,
-    this.img,
+    this.icon_url,
     this.id,
     this.type,
     this.url,
     this.wxId,
     this.wxPath,
   });
-  final String? actionType, title, img, id, type, url, wxId, wxPath;
+  final String? actionType, title, icon_url, id, type, url, wxId, wxPath;
 
   factory ZoneData.fromJson(Map<String, dynamic> json) => ZoneData(
     actionType: json.mdString('action_type'),
     title: json.mdString('title'),
-    img: json.mdString('img'),
+    icon_url: json.mdString('icon_url'),
     id: json.mdString('id'),
     type: json.mdString('type'),
     url: json.mdString('url'),
@@ -138,6 +138,11 @@ class _HomeZoneState extends State<HomeZone> {
             SizedBox(
               height: tileHeight * rows,
               child: PageView.builder(
+                // 横向翻页不继承首页下拉刷新的滚动物理效果。
+                scrollBehavior: const MaterialScrollBehavior().copyWith(
+                  scrollbars: false,
+                  overscroll: false,
+                ),
                 controller: _controller,
                 itemCount: _pageCount,
                 onPageChanged: (page) => setState(() => _page = page),
@@ -157,7 +162,7 @@ class _HomeZoneState extends State<HomeZone> {
                     itemCount: items.length,
                     itemBuilder: (context, index) {
                       final item = items[index];
-                      final image = item.img ?? '';
+                      final iconUrl = item.icon_url ?? '';
                       return InkWell(
                         onTap: () => item.open(context),
                         splashFactory: NoSplash.splashFactory,
@@ -166,7 +171,11 @@ class _HomeZoneState extends State<HomeZone> {
                         ),
                         child: Column(
                           children: [
-                            MDNetImage(imageUrl: image, width: 54, height: 54),
+                            MDNetImage(
+                              imageUrl: iconUrl,
+                              width: 54,
+                              height: 54,
+                            ),
                             const SizedBox(height: 4),
                             Padding(
                               padding: const EdgeInsets.symmetric(

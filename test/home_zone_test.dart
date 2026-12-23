@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zslx_flutter/features/home/home_zone.dart';
 import 'package:zslx_flutter/router/app_router.dart';
+import 'package:zslx_flutter/widgets/refresh_header.dart';
 
 List<ZoneData> _items(int count) => List.generate(
   count,
@@ -38,7 +39,7 @@ void main() {
     expect([
       empty.id,
       empty.title,
-      empty.img,
+      empty.icon_url,
       empty.actionType,
       empty.type,
       empty.url,
@@ -56,7 +57,7 @@ void main() {
     });
     expect(menu.columns, 4);
     expect(menu.items.length, 2);
-    expect(menu.items.first.img, isNull);
+    expect(menu.items.first.icon_url, isNull);
     expect(menu.items.last.title, '入口');
     expect(HomeZoneMenu.fromJson({'columns': 0}).columns, 5);
     expect(HomeZoneMenu.fromJson({'columns': -1}).columns, 5);
@@ -67,6 +68,44 @@ void main() {
       ]).items,
       isEmpty,
     );
+  });
+
+  testWidgets('金刚区右滑不触发首页刷新，横向翻页和纵向下拉仍可用', (tester) async {
+    final controller = RefreshController();
+    addTearDown(controller.dispose);
+    var refreshes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MDRefreshHeader(
+            controller: controller,
+            onRefresh: () async {
+              refreshes++;
+              controller.finishRefresh(RefreshCompletion.success);
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [HomeZone(items: _items(11))],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final zone = find.byType(PageView);
+    await tester.drag(zone, const Offset(320, 0));
+    await tester.pumpAndSettle();
+    expect(refreshes, 0);
+    await tester.drag(zone, const Offset(-750, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<PageView>(zone).controller!.page, 1);
+    await tester.drag(zone, const Offset(750, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<PageView>(zone).controller!.page, 0);
+    expect(refreshes, 0);
+    await tester.drag(zone, const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(refreshes, 1);
   });
 
   testWidgets('按接口列数计算两行分页，列数改变后重置页码', (tester) async {

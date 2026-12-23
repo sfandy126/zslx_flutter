@@ -221,7 +221,7 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '搜索公告、课程相关资讯',
+                        '搜索题目、资讯、课程',
                         style: TextStyle(
                           color: AppColors.content,
                           fontSize: 12,
