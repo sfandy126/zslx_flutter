@@ -7,19 +7,19 @@ class ZoneData {
   const ZoneData({
     this.actionType,
     this.title,
-    this.icon_url,
+    this.iconUrl,
     this.id,
     this.type,
     this.url,
     this.wxId,
     this.wxPath,
   });
-  final String? actionType, title, icon_url, id, type, url, wxId, wxPath;
+  final String? actionType, title, iconUrl, id, type, url, wxId, wxPath;
 
   factory ZoneData.fromJson(Map<String, dynamic> json) => ZoneData(
     actionType: json.mdString('action_type'),
     title: json.mdString('title'),
-    icon_url: json.mdString('icon_url'),
+    iconUrl: json.mdString('icon_url'),
     id: json.mdString('id'),
     type: json.mdString('type'),
     url: json.mdString('url'),
@@ -162,7 +162,7 @@ class _HomeZoneState extends State<HomeZone> {
                     itemCount: items.length,
                     itemBuilder: (context, index) {
                       final item = items[index];
-                      final iconUrl = item.icon_url ?? '';
+                      final iconUrl = item.iconUrl ?? '';
                       return InkWell(
                         onTap: () => item.open(context),
                         splashFactory: NoSplash.splashFactory,
