@@ -163,7 +163,7 @@ class _CoursePagedListState extends State<_CoursePagedList>
 
   Future<RefreshResult<CourseItem>> _loadPage(int page) async {
     final result = await MDPost.sendApiSession(
-      cmd: .courseList,
+      cmd: .cmdCourseList,
       params: {'page': page, 'course_type': widget.type.value},
     );
     if (!result.isSuccess) {

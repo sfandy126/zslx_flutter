@@ -194,7 +194,7 @@ class ForgotViewModel extends ChangeNotifier {
     }
 
     final result = await MDPost.sendApiSession(
-      cmd: .forgotPwd,
+      cmd: .cmdForgotPwd,
       params: {'phone': phone, 'yzm': code, 'pwd': encryptedPassword},
     );
 

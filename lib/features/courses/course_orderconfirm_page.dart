@@ -48,7 +48,7 @@ class _CourseOrderConfirmPageState extends State<CourseOrderConfirmPage> {
     MDTotast.showLoading();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .courseOrderConfirm,
+        cmd: .cmdCourseOrderConfirm,
         params: {'type': widget.type, 'course_id': widget.id},
       );
       if (!mounted || request != _request) return false;
@@ -102,7 +102,7 @@ class _CourseOrderConfirmPageState extends State<CourseOrderConfirmPage> {
     MDTotast.showLoading();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .courseGenerateOrder,
+        cmd: .cmdCourseGenerateOrder,
         params: {'course_id': widget.id, 'type': widget.type},
       );
       MDTotast.hideLoading();

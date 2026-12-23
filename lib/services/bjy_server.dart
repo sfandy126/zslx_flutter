@@ -32,7 +32,7 @@ class BjyServer {
     MDTotast.showLoading();
     late final MDResult result;
     try {
-      result = await MDPost.sendApiSession(cmd: .live, params: params);
+      result = await MDPost.sendApiSession(cmd: .cmdLive, params: params);
     } catch (error) {
       Utils.log('BjyServer load live failed: $error');
       MDTotast.error('直播加载失败，请稍后重试');
@@ -62,7 +62,7 @@ class BjyServer {
     MDTotast.showLoading();
     late final MDResult result;
     try {
-      result = await MDPost.sendApiSession(cmd: .playback, params: params);
+      result = await MDPost.sendApiSession(cmd: .cmdPlayback, params: params);
     } catch (error) {
       Utils.log('BjyServer load playback failed: $error');
       MDTotast.error('回放加载失败，请稍后重试');
@@ -125,7 +125,10 @@ class BjyServer {
     void Function(int, int)? onBytes,
   }) async {
     _ensureInitialized();
-    final result = await MDPost.sendApiSession(cmd: .playback, params: params);
+    final result = await MDPost.sendApiSession(
+      cmd: .cmdPlayback,
+      params: params,
+    );
     if (!result.isSuccess) throw StateError(result.msg ?? '回放加载失败');
     final playback = BjyPlayback.fromJson(_mapFrom(result.data?['hf_data']));
     if (playback.room.isEmpty || playback.token.isEmpty) {

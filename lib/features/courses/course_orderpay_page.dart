@@ -58,7 +58,7 @@ class _CourseOrderPayPageState extends State<CourseOrderPayPage> {
     MDTotast.showLoading();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .coursePayment,
+        cmd: .cmdCoursePayment,
         params: {'order_id': widget.orderId},
       );
       if (!mounted || request != _request) return false;
@@ -118,7 +118,10 @@ class _CourseOrderPayPageState extends State<CourseOrderPayPage> {
         'order_id': widget.orderId,
         'pay_type': _payType.value,
       };
-      result = await MDPost.sendApiSession(cmd: .courseGetPay, params: params);
+      result = await MDPost.sendApiSession(
+        cmd: .cmdCourseGetPay,
+        params: params,
+      );
     } catch (error) {
       Utils.log('CourseOrderPayPage get pay failed: $error');
       MDTotast.hideLoading();

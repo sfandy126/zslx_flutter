@@ -54,7 +54,7 @@ class _SearchPageState extends State<SearchPage> {
   Future<void> _loadPopularArticles() async {
     MDTotast.showLoading();
     final result = await MDPost.sendApiSession(
-      cmd: .searchRecomArticle,
+      cmd: .cmdSearchRecomArticle,
       params: {'scene': 'search_hot'},
     ).whenComplete(MDTotast.hideLoading);
     if (!mounted) return;
@@ -180,7 +180,7 @@ class _SearchPageState extends State<SearchPage> {
   Future<RefreshResult<_Hit>> _loadResults(int page) async {
     final scope = _scope;
     final result = await MDPost.sendApiSession(
-      cmd: .search,
+      cmd: .cmdSearch,
       params: {
         'keywords': _keywords,
         'include_news': 1,

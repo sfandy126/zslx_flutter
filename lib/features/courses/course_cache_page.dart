@@ -120,7 +120,7 @@ class _CourseCachePageState extends State<CourseCachePage> {
       String? url;
       if (!live) {
         final result = await MDPost.sendApiSession(
-          cmd: .ossUrl,
+          cmd: .cmdOssUrl,
           params: {
             'url': data.url,
             'jie_id': data.id,

@@ -57,7 +57,7 @@ class _PracticeHistoryPageState extends State<PracticeHistoryPage> {
   Future<RefreshResult<Map<String, dynamic>>> _load(int page) async {
     final revision = _revision;
     final result = await MDPost.sendApiSession(
-      cmd: MDCmd.practiceSessions,
+      cmd: MDCmd.cmdPracticeSessions,
       params: {'status': _filter.name, 'page': page, 'page_size': _pageSize},
     );
     if (!mounted || revision != _revision) return RefreshResult.failed(null);

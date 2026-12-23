@@ -78,7 +78,10 @@ class _CourseHistoryPageState extends State<CourseHistoryPage> {
     MDTotast.showLoading();
     late final MDResult result;
     try {
-      result = await MDPost.sendApiSession(cmd: .checkCourse, params: params);
+      result = await MDPost.sendApiSession(
+        cmd: .cmdCheckCourse,
+        params: params,
+      );
     } catch (error) {
       Utils.log('CourseHistoryPage check course failed: $error');
       if (mounted) MDTotast.error('资源加载异常，请稍后重试~');

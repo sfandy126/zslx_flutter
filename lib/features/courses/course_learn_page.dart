@@ -63,7 +63,7 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
 
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .dateCourses,
+        cmd: .cmdDateCourses,
         params: {'date': _dateText(_selectedDate)},
       );
       if (!mounted || request != _dateRequest) return;
@@ -99,7 +99,7 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
       }
 
       final result = await MDPost.sendApiSession(
-        cmd: .coursePrebookList,
+        cmd: .cmdCoursePrebookList,
         params: {
           'p': page,
           'is_type': _filter.courseRange, // 1有效全部、2有效公开、3有效付费、4过期。与course_type叠加过滤。
@@ -232,7 +232,7 @@ class _CourseLearnPageState extends State<CourseLearnPage> {
     if (confirmed != true || !mounted) return false;
 
     final result = await MDPost.sendApiSession(
-      cmd: .cancelYdy,
+      cmd: .cmdCancelYdy,
       params: {'appointment_id': course.id},
     );
     if (!mounted) return false;
@@ -1138,7 +1138,7 @@ class _LearnCalendarSheetState extends State<_LearnCalendarSheet> {
   Future<void> _loadMonth(DateTime date) async {
     final request = ++_request;
     final result = await MDPost.sendApiSession(
-      cmd: .monthDate,
+      cmd: .cmdMonthDate,
       params: {'month': '${date.year}-${date.month}'},
     );
     if (!mounted || request != _request) return;

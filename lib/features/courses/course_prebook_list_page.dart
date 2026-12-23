@@ -19,7 +19,7 @@ class _CoursePrebookListPageState extends State<CoursePrebookListPage> {
     if (!MDUser.defualt.islogined) return RefreshResult.notLoggedIn();
 
     final result = await MDPost.sendApiSession(
-      cmd: .coursePrebookList,
+      cmd: .cmdCoursePrebookList,
       params: {'course_type': 'ydy', 'is_type': 1, 'p': page},
     );
     if (result.state == .outed || !MDUser.defualt.islogined) {

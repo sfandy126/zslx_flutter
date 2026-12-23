@@ -62,7 +62,7 @@ class ArticleDetailPage extends WebPage {
     Map<String, dynamic>? details;
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .articleNewsDetail,
+        cmd: .cmdArticleNewsDetail,
         params: {'special': special, 'news_id': id?.trim() ?? ''},
       );
       if (result.isSuccess) details = result.data;
@@ -138,7 +138,7 @@ class _ArticleFavoriteButtonState extends State<_ArticleFavoriteButton> {
     MDTotast.showLoading();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .articleFavorite,
+        cmd: .cmdArticleFavorite,
         params: {'special': widget.special, 'id': widget.id ?? ''},
       );
       if (!mounted) return;

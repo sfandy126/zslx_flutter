@@ -22,7 +22,7 @@ class _CourseIosOrderListPageState extends State<CourseIosOrderListPage> {
     if (!MDUser.defualt.islogined) return RefreshResult.notLoggedIn();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .courseIosOrders,
+        cmd: .cmdCourseIosOrders,
         params: {'p': page},
       );
       if (result.isSuccess) {

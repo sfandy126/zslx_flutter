@@ -84,7 +84,7 @@ class _MDCodeFieldState extends State<MDCodeField> {
 
     setState(() => _isSending = true);
     final result = await MDPost.sendApiSession(
-      cmd: .sendCode,
+      cmd: .cmdSendCode,
       params: {'account': widget.phone, 'type': 'mobile'},
     );
     if (!mounted) return;

@@ -192,7 +192,7 @@ class SetupViewModel extends ChangeNotifier {
 
   Future<bool> logout() async {
     MDTotast.showLoading();
-    final result = await MDPost.sendApiSession(cmd: .logout);
+    final result = await MDPost.sendApiSession(cmd: .cmdLogout);
     MDTotast.hideLoading();
     if (result.isSuccess) {
       MDTotast.success(result.msg ?? '退出成功');

@@ -63,7 +63,7 @@ class HomeAlertManager with WidgetsBindingObserver {
     final uuid = await MDUser.readForGuest() ?? '';
     _alertUuid = uuid;
     final result = await MDPost.sendApiSession(
-      cmd: .popUp,
+      cmd: .cmdPopUp,
       params: {'uuid': uuid},
     );
     if (!result.isSuccess || result.data == null) return null;
@@ -73,7 +73,7 @@ class HomeAlertManager with WidgetsBindingObserver {
 
   Future<List<_HomeAlertData>> _fetchExpires() async {
     final result = await MDPost.sendApiSession(
-      cmd: .remind,
+      cmd: .cmdRemind,
       params: const {'ver': 2},
     );
     if (!result.isSuccess) return const [];
@@ -149,7 +149,7 @@ class HomeAlertManager with WidgetsBindingObserver {
     if (task.type == _HomeAlertType.ad) {
       unawaited(
         MDPost.sendApiSession(
-          cmd: .popUpReport,
+          cmd: .cmdPopUpReport,
           params: {
             'type': task.data.type,
             'wz': close ? '2' : '1',
@@ -161,7 +161,7 @@ class HomeAlertManager with WidgetsBindingObserver {
     }
     unawaited(
       MDPost.sendApiSession(
-        cmd: .remindReport,
+        cmd: .cmdRemindReport,
         params: {
           'type': task.data.type,
           'expiretime': task.data.expiretime,

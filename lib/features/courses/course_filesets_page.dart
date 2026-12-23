@@ -43,7 +43,7 @@ class _CourseFilesetsPageState extends State<CourseFilesetsPage> {
   Future<RefreshResult<_CourseFileset>> _loadPage(int page) async {
     if (!MDUser.defualt.islogined) return RefreshResult.notLoggedIn();
     final result = await MDPost.sendApiSession(
-      cmd: .courseFiles,
+      cmd: .cmdCourseFiles,
       params: {
         'scope': 'purchased',
         'view': 'courses',

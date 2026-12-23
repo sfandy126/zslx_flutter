@@ -21,7 +21,7 @@ class _WalletOrderPageState extends State<WalletOrderPage> {
     if (!MDUser.defualt.islogined) return RefreshResult.notLoggedIn();
     try {
       final result = await MDPost.sendIapSession(
-        cmd: .iapOrders,
+        cmd: .cmdIapOrders,
         params: {'p': page},
       );
       if (result.isSuccess) {

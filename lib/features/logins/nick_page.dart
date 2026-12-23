@@ -85,7 +85,7 @@ class _NickPageState extends State<NickPage> {
     setState(() => _isLoading = true);
     MDTotast.showLoading();
     final result = await MDPost.sendApiSession(
-      cmd: .modifyNick,
+      cmd: .cmdModifyNick,
       params: {'nickname': nick},
     );
     MDTotast.hideLoading();

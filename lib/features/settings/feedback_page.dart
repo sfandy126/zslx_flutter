@@ -153,7 +153,7 @@ class _FeedbackViewModel extends ChangeNotifier {
     MDTotast.showLoading();
 
     final result = await MDPost.sendApiSession(
-      cmd: .feedback,
+      cmd: .cmdFeedback,
       params: {'contact': contact, 'content': content},
     );
 

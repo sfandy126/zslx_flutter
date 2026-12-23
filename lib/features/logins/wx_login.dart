@@ -72,7 +72,7 @@ class WxLogin {
   /// 后台是否开启微信登录，已获取过则直接使用缓存
   static Future<bool> isOpen() async {
     if (_wxOpen != null) return _wxOpen == 1;
-    final result = await MDPost.sendApiSession(cmd: .thirdSiqt);
+    final result = await MDPost.sendApiSession(cmd: .cmdThirdSiqt);
     if (result.isSuccess) {
       final open = int.tryParse(result.data?['is_open']?.toString() ?? '');
       if (open != null) _wxOpen = open;
@@ -98,7 +98,7 @@ class WxLogin {
     final params = await _authParams();
     if (params == null) return null;
     final result = await MDPost.sendApiSession(
-      cmd: .thirdLogin,
+      cmd: .cmdThirdLogin,
       params: params,
     );
     MDTotast.hideLoading();
@@ -116,7 +116,10 @@ class WxLogin {
   static Future<bool> bind() async {
     final params = await _authParams();
     if (params == null) return false;
-    final result = await MDPost.sendApiSession(cmd: .bindThird, params: params);
+    final result = await MDPost.sendApiSession(
+      cmd: .cmdBindThird,
+      params: params,
+    );
     MDTotast.hideLoading();
     final data = result.data;
     if (!result.isSuccess || data == null || data.isEmpty) {

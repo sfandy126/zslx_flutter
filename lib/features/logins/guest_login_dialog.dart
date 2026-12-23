@@ -48,7 +48,7 @@ class _GuestLoginDialogState extends State<GuestLoginDialog> {
     try {
       final uuid = await MDUser.readForGuest();
       final result = await MDPost.sendApiSession(
-        cmd: .loginGuest,
+        cmd: .cmdLoginGuest,
         params: {'uuid': uuid ?? ''},
       );
       if (!result.isSuccess) {

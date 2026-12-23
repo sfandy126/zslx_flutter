@@ -249,7 +249,7 @@ class InfoViewModel extends ChangeNotifier {
     MDTotast.showLoading();
 
     final result = await MDPost.sendUploadSession(
-      cmd: .modifyAvatar,
+      cmd: .cmdModifyAvatar,
       filePath: imagePath,
       name: 'avatar',
     );

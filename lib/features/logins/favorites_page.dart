@@ -35,7 +35,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
     if (!MDUser.defualt.islogined) return RefreshResult.notLoggedIn();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .collects,
+        cmd: .cmdCollects,
         params: {'cate_id': category, 'p': page},
       );
       if (result.isSuccess) {
@@ -212,7 +212,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
           onTap: () => _open(course),
           onCancel: () => unawaited(
             _cancelFavorite(
-              .courseFavorite,
+              .cmdCourseFavorite,
               {'id': course.id, 'type': course.type},
               () => _courseKey.currentState?.removeWhere(
                 (item) => item.id == course.id && item.type == course.type,
@@ -239,7 +239,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
           onTap: () => _openArticle(article),
           onCancel: () => unawaited(
             _cancelFavorite(
-              .articleFavorite,
+              .cmdArticleFavorite,
               {'special': article.special, 'id': article.id},
               () => _articleKey.currentState?.removeWhere(
                 (item) =>

@@ -159,7 +159,7 @@ class _VideoPageState extends State<VideoPage> with WidgetsBindingObserver {
     }
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .videoDurationReport,
+        cmd: .cmdVideoDurationReport,
         params: {
           'course_type': widget.courseType,
           'course_id': widget.courseId,

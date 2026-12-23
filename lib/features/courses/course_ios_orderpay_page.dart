@@ -49,7 +49,7 @@ class _CourseIosPayPageState extends State<CourseIosPayPage> {
     MDTotast.showLoading();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .courseConfirmIos,
+        cmd: .cmdCourseConfirmIos,
         params: {'type': widget.type, 'c_id': widget.id},
       );
       if (!mounted || request != _request) return false;
@@ -135,7 +135,7 @@ class _CourseIosPayPageState extends State<CourseIosPayPage> {
     MDTotast.showLoading();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .coursPay,
+        cmd: .cmdCoursPay,
         params: {'type': widget.type, 'c_id': widget.id},
       );
       MDTotast.hideLoading();

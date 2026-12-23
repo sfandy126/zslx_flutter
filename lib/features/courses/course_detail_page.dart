@@ -160,7 +160,7 @@ class _CourseDetailPageState extends State<CourseDetailPage> {
     var succeeded = false;
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .courseDetail,
+        cmd: .cmdCourseDetail,
         params: {
           'type': _courseType,
           'course_id': _courseId,
@@ -269,7 +269,7 @@ new ResizeObserver(reportHeight).observe(document.documentElement);
     MDTotast.showLoading();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .courseFavorite,
+        cmd: .cmdCourseFavorite,
         params: {'id': _courseId, 'type': _courseType},
       );
       if (!mounted) return;
@@ -314,7 +314,7 @@ new ResizeObserver(reportHeight).observe(document.documentElement);
     MDResult result;
     try {
       result = await MDPost.sendApiSession(
-        cmd: .courseOrderJump,
+        cmd: .cmdCourseOrderJump,
         params: {'course_id': _courseId, 'type': _courseType},
       );
     } catch (error) {
@@ -355,7 +355,7 @@ new ResizeObserver(reportHeight).observe(document.documentElement);
         MDTotast.showLoading();
         try {
           final result = await MDPost.sendApiSession(
-            cmd: .joinGk,
+            cmd: .cmdJoinGk,
             params: {'course_id': _courseId, 'type': _courseType},
           );
           if (!mounted) return;
@@ -528,7 +528,7 @@ new ResizeObserver(reportHeight).observe(document.documentElement);
     String? playbackUrl;
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .ossUrl,
+        cmd: .cmdOssUrl,
         params: {
           'url': node.videoLink,
           'jie_id': node.id,
@@ -582,7 +582,7 @@ new ResizeObserver(reportHeight).observe(document.documentElement);
         return RefreshResult.notLoggedIn();
       }
       final result = await MDPost.sendApiSession(
-        cmd: .zyList,
+        cmd: .cmdZyList,
         params: {'course_id': _courseId, 'type': _courseType, 'page': page},
       );
       if (result.isSuccess) {

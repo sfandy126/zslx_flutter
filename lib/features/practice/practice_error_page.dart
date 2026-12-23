@@ -15,7 +15,7 @@ class PracticeErrorPage extends StatelessWidget {
     final isStudy = context.watch<PracticeProgress?>()?.study ?? study;
     return PracticeQuestionList(
       title: '错题本',
-      command: MDCmd.practiceWrongList,
+      command: MDCmd.cmdPracticeWrongList,
       source: 'wrong',
       study: isStudy,
       hint: isStudy ? '背题不会改变错题记录。' : '答对后自动移出，原报告保留。',

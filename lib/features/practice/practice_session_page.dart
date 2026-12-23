@@ -99,7 +99,7 @@ class _PracticeSessionPageState extends State<PracticeSessionPage> {
         cmd: cmd,
         params: {
           ...params,
-          if (cmd != MDCmd.practiceView)
+          if (cmd != MDCmd.cmdPracticeView)
             'request_id': _pendingRequests.putIfAbsent(
               key,
               () => const Uuid().v4(),
@@ -153,12 +153,12 @@ class _PracticeSessionPageState extends State<PracticeSessionPage> {
   }
 
   Future<bool> _resume(String id) async {
-    final data = await _request(.practiceView, {'session_id': id});
+    final data = await _request(.cmdPracticeView, {'session_id': id});
     return data != null && _install(data, id: id, mode: _mode);
   }
 
   Future<void> _start(_Data params) async {
-    final data = await _request(.practiceStart, params);
+    final data = await _request(.cmdPracticeStart, params);
     if (data == null ||
         !_install(
           data,
@@ -215,7 +215,7 @@ class _PracticeSessionPageState extends State<PracticeSessionPage> {
 
   Future<void> _jump(int number) async {
     if (number < 1 || number > _card.length) return;
-    final data = await _request(.practiceView, {
+    final data = await _request(.cmdPracticeView, {
       'session_id': _id,
       'position': number,
       if (!_finished) 'revision': _session['revision'],
@@ -250,7 +250,7 @@ class _PracticeSessionPageState extends State<PracticeSessionPage> {
   Future<void> _submit() async {
     if (_locked || _selected.isEmpty) return;
     final keys = _selected.toList()..sort();
-    final data = await _request(.practiceAnswer, {
+    final data = await _request(.cmdPracticeAnswer, {
       ..._version,
       'position': _position,
       'question_id': _qid,
@@ -432,7 +432,7 @@ class _PracticeSessionPageState extends State<PracticeSessionPage> {
       barrierDismissible: true,
     );
     if (!ok || !mounted) return;
-    final data = await _request(.practiceFinish, _version);
+    final data = await _request(.cmdPracticeFinish, _version);
     if (data == null) return;
     if (!_install(
       data,
@@ -447,7 +447,7 @@ class _PracticeSessionPageState extends State<PracticeSessionPage> {
 
   Future<void> _favorite() async {
     final value = !_question.mdBoolOr('favorite');
-    final result = await _request(.practiceSetFavorite, {
+    final result = await _request(.cmdPracticeSetFavorite, {
       'question_id': _qid,
       'favorite': value,
     });

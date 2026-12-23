@@ -195,7 +195,7 @@ class _CourseTaskEditPageState extends State<CourseTaskEditPage> {
       MDTotast.showLoading('提交中...');
       loading = true;
       final result = await MDPost.sendApiSession(
-        cmd: .zySubmit,
+        cmd: .cmdZySubmit,
         params: params,
       );
       MDTotast.hideLoading();

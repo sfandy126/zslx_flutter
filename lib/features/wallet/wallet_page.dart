@@ -45,7 +45,7 @@ class _WalletPageState extends State<WalletPage> {
   Future<bool> _loadData({bool loading = false}) async {
     if (loading) MDTotast.showLoading();
     try {
-      final result = await MDPost.sendIapSession(cmd: .iapProducts);
+      final result = await MDPost.sendIapSession(cmd: .cmdIapProducts);
       if (!mounted) return false;
       if (!result.isSuccess) {
         MDTotast.error(result.msg ?? 'ERROR：数据返回错误');

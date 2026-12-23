@@ -49,7 +49,7 @@ class _HomeState extends State<_Home> {
   Future<RefreshResult<Map<String, dynamic>>> load(int page) async {
     final id = generation;
     final res = await MDPost.sendApiSession(
-      cmd: .practiceHome,
+      cmd: .cmdPracticeHome,
       params: {'page': page, 'mode': mode},
     );
     if (!mounted || id != generation) return RefreshResult.failed(null);

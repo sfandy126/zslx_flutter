@@ -126,7 +126,7 @@ class _CourseSearchPageState extends State<CourseSearchPage> {
       key: _listKey,
       onData: (page) async {
         final result = await MDPost.sendApiSession(
-          cmd: .courseList,
+          cmd: .cmdCourseList,
           params: {'page': page, 'course_type': '', 'keywords': _keywords},
         );
         if (result.isSuccess) {

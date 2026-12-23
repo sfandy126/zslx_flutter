@@ -390,7 +390,7 @@ class MDOss {
   }
 
   static Future<_OssConfig> _fetchConfig() async {
-    final result = await MDPost.sendApiSession(cmd: .oss);
+    final result = await MDPost.sendApiSession(cmd: .cmdOss);
     if (!result.isSuccess) throw StateError(result.msg ?? '加载 OSS 上传配置失败');
     final info = result.data?['info'];
     if (info is! Map) throw StateError('OSS 上传配置缺失');

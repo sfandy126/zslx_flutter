@@ -119,7 +119,7 @@ class _ArticleFiltersPageState extends State<ArticleFiltersPage> {
       _error = null;
     });
     MDTotast.showLoading();
-    final result = await MDPost.sendApiSession(cmd: .articleFilters)
+    final result = await MDPost.sendApiSession(cmd: .cmdArticleFilters)
         .whenComplete(MDTotast.hideLoading);
     if (!mounted) return;
     setState(() {

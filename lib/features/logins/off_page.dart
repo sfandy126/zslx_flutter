@@ -101,7 +101,7 @@ class _OffPageState extends State<OffPage> {
   Future<void> _logoff() async {
     setState(() => _isLoading = true);
     MDTotast.showLoading();
-    final result = await MDPost.sendApiSession(cmd: .logoff);
+    final result = await MDPost.sendApiSession(cmd: .cmdLogoff);
     MDTotast.hideLoading();
     if (!mounted) return;
     setState(() => _isLoading = false);

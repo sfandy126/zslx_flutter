@@ -332,7 +332,7 @@ class LoginViewModel extends ChangeNotifier {
       'phone': phone,
       if (isCodeLogin) 'yzm': code else 'password': password.mdRsaPassword(),
     };
-    final result = await MDPost.sendApiSession(cmd: .login, params: params);
+    final result = await MDPost.sendApiSession(cmd: .cmdLogin, params: params);
     if (result.isSuccess) {
       await MDUser.defualt.login(result.data);
       await MDUser.saveLast(phone, password);

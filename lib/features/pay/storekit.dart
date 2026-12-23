@@ -305,7 +305,7 @@ class MDStoreKit implements InAppPurchase2CallbackAPI {
   ) async {
     try {
       final result = await MDPost.sendIapSession(
-        cmd: .iapCreateOrder,
+        cmd: .cmdIapCreateOrder,
         params: {'p_id': productId},
       ).timeout(const Duration(seconds: 20));
       if (!result.isSuccess) {
@@ -325,7 +325,7 @@ class MDStoreKit implements InAppPurchase2CallbackAPI {
   Future<_Verify> _serverForVerifyOrder(_Transaction transaction) async {
     try {
       final result = await MDPost.sendIapSession(
-        cmd: .iapVerifyOrder,
+        cmd: .cmdIapVerifyOrder,
         params: {
           'uuid': transaction.token ?? '',
           'transaction_id': '${transaction.id}',

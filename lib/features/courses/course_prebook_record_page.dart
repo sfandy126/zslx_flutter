@@ -20,7 +20,7 @@ class _CoursePrebookRecordPageState extends State<CoursePrebookRecordPage> {
   Future<RefreshResult<_PrebookRecord>> _loadPage(int page) async {
     if (!MDUser.defualt.islogined) return RefreshResult.notLoggedIn();
     final result = await MDPost.sendApiSession(
-      cmd: .coursePrebookRecords,
+      cmd: .cmdCoursePrebookRecords,
       params: {'page': page},
     );
     if (result.state == .outed || !MDUser.defualt.islogined) {

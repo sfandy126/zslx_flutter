@@ -46,7 +46,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _fakeDeleteOrders() async {
     if (MDUser.defualt.uid == null) return;
     try {
-      await MDPost.sendApiSession(cmd: .courseOrderFakeDel);
+      await MDPost.sendApiSession(cmd: .cmdCourseOrderFakeDel);
     } catch (error) {
       Utils.log('fake delete orders failed: $error');
     }
@@ -62,7 +62,7 @@ class _HomePageState extends State<HomePage> {
     final shouldRefreshAlerts = _hasLoadedHome;
     _hasLoadedHome = true;
     final resultFuture = MDPost.sendApiSession(
-      cmd: .home,
+      cmd: .cmdHome,
       params: {'include_news': 1, 'include_live': 1, 'include_menu': 1},
     );
     if (shouldRefreshAlerts) {

@@ -28,7 +28,7 @@ class _CourseFolderPageState extends State<CourseFolderPage> {
     if (!MDUser.defualt.islogined) return RefreshResult.notLoggedIn();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .courseFiles,
+        cmd: .cmdCourseFiles,
         params: {
           'course_type': widget.courseType,
           'course_id': widget.courseId,

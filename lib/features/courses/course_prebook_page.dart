@@ -186,7 +186,7 @@ class _CoursePrebookPageState extends State<CoursePrebookPage> {
     setState(() => _submitting = true);
     MDTotast.showLoading();
     final result = await MDPost.sendApiSession(
-      cmd: .prebokYdy,
+      cmd: .cmdPrebokYdy,
       params: {
         'order_id': widget.orderId,
         'course_id': widget.id,

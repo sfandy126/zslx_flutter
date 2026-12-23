@@ -23,7 +23,7 @@ class _CourseOrderListPageState extends State<CourseOrderListPage> {
     if (!MDUser.defualt.islogined) return RefreshResult.notLoggedIn();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .courseOrders,
+        cmd: .cmdCourseOrders,
         params: {'page': page, 'status': '1'},
       );
       if (result.isSuccess) {
@@ -62,7 +62,7 @@ class _CourseOrderListPageState extends State<CourseOrderListPage> {
     MDResult result;
     try {
       result = await MDPost.sendApiSession(
-        cmd: .courseOrderJump,
+        cmd: .cmdCourseOrderJump,
         params: {'order_id': order.orderId},
       );
     } catch (error) {
@@ -108,7 +108,7 @@ class _CourseOrderListPageState extends State<CourseOrderListPage> {
     MDResult result;
     try {
       result = await MDPost.sendApiSession(
-        cmd: .courseDelOrder,
+        cmd: .cmdCourseDelOrder,
         params: {'order_id': order.orderId},
       );
     } catch (error) {

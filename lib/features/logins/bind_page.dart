@@ -106,11 +106,11 @@ class _BindPageState extends State<BindPage> {
     MDTotast.showLoading();
     final result = _isGuest
         ? await MDPost.sendApiSession(
-            cmd: .bindGuest,
+            cmd: .cmdBindGuest,
             params: {'phone': _phone, 'yzm': _code},
           )
         : await MDPost.sendApiSession(
-            cmd: .bindMobile,
+            cmd: .cmdBindMobile,
             params: {
               'mobile': _phone,
               'code': _code,

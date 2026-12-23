@@ -182,7 +182,7 @@ class MDUser extends ChangeNotifier {
     if (animate) {
       MDTotast.showLoading();
     }
-    final result = await MDPost.sendApiSession(cmd: .memberInfo);
+    final result = await MDPost.sendApiSession(cmd: .cmdMemberInfo);
     if (animate) {
       MDTotast.hideLoading();
     }

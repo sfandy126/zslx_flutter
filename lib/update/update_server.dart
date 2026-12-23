@@ -56,7 +56,7 @@ class UpdateServer {
           ? '1'
           : '2';
       final result = await MDPost.sendApiSession(
-        cmd: MDCmd.version,
+        cmd: MDCmd.cmdVersion,
         params: {'type': type},
       );
       if (!result.isSuccess) return;

@@ -159,7 +159,7 @@ class PasswardViewModel extends ChangeNotifier {
     }
 
     final result = await MDPost.sendApiSession(
-      cmd: .modifyPwd,
+      cmd: .cmdModifyPwd,
       params: {'pwd': encryptedPassword, 're_pwd': encryptedConfirmPassword},
     );
 

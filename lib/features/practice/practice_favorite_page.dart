@@ -26,7 +26,7 @@ class _PracticeFavoritePageState extends State<PracticeFavoritePage> {
     final MDResult result;
     try {
       result = await MDPost.sendApiSession(
-        cmd: MDCmd.practiceSetFavorite,
+        cmd: MDCmd.cmdPracticeSetFavorite,
         params: {
           'question_id': id,
           'favorite': false,
@@ -57,7 +57,7 @@ class _PracticeFavoritePageState extends State<PracticeFavoritePage> {
     final isStudy = context.watch<PracticeProgress?>()?.study ?? widget.study;
     return PracticeQuestionList(
       title: '我的收藏',
-      command: MDCmd.practiceFavorites,
+      command: MDCmd.cmdPracticeFavorites,
       source: 'favorite',
       study: isStudy,
       hint: isStudy ? '背题只记进度，不判分。' : '按收藏时间倒序排列。',

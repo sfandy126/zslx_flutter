@@ -34,7 +34,7 @@ class _CourseTaskListPageState extends State<CourseTaskListPage> {
     if (!MDUser.defualt.islogined) return RefreshResult.notLoggedIn();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .zyLog,
+        cmd: .cmdZyLog,
         params: {
           'page': page,
           'type': widget.courseType,
@@ -123,7 +123,7 @@ class _CourseTaskListPageState extends State<CourseTaskListPage> {
     MDTotast.showLoading();
     try {
       final result = await MDPost.sendApiSession(
-        cmd: .zyPublic,
+        cmd: .cmdZyPublic,
         params: {'is_show': value, 'zy_id': id},
       );
       MDTotast.hideLoading();

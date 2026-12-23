@@ -36,7 +36,7 @@ class _ArticlePageState extends State<ArticlePage> {
       _error = null;
     });
     MDTotast.showLoading();
-    final result = await MDPost.sendApiSession(cmd: .articleNewsCate)
+    final result = await MDPost.sendApiSession(cmd: .cmdArticleNewsCate)
         .whenComplete(MDTotast.hideLoading);
     if (!mounted) return;
     setState(() {
@@ -267,7 +267,7 @@ class _ArticleCategoryPageState extends State<_ArticleCategoryPage>
 
   Future<RefreshResult<ArticleSummary>> _loadPage(int page) async {
     final result = await MDPost.sendApiSession(
-      cmd: .articleNewsList,
+      cmd: .cmdArticleNewsList,
       params: {
         'page': page,
         'cate_id': widget.category.id,
