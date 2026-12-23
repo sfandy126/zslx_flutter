@@ -39,7 +39,7 @@ class ZoneData {
   void open(BuildContext context) {
     final route = routeName;
     if (route == null) {
-      MDTotast.error('功能已升级，请升级APP至最新版本');
+      MDTotast.message('功能已升级，请升级APP至最新版本');
       return;
     }
     AppRouter.pushNamed<void>(
